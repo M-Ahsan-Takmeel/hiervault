@@ -1,0 +1,53 @@
+{# OWNER: Ahsan (Backend layer) #}
+{% extends "base.html" %}
+{% block title %}Dashboard · HierVault{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Your vault</h1>
+    <p class="muted">Only items you may open are listed (clearance, department and item policies).</p>
+  </div>
+  <a class="btn" href="/items/new">New item</a>
+</div>
+{% if rows %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Title</th><th>Type</th><th>Level</th><th>Integrity</th><th>Views</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for r in rows %}{% set i = r.item %}
+    <tr>
+      <td>{{ i.id }}</td>
+      <td><a class="item-link" href="/items/{{ i.id }}">{{ i.title }}</a></td>
+      <td>{{ i.type }}</td>
+      <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td>
+      <td>{{ INTEGRITY_NAMES[i.integrity] }}</td>
+      <td>{% if i.view_cap is none %}unlimited{% else %}{{ i.views }} / {{ i.view_cap }}{% endif %}</td>
+      <td class="actions">
+        <a class="btn small secondary" href="/items/{{ i.id }}/download">Download</a>
+        {% if r.can_edit %}<a class="btn small secondary" href="/items/{{ i.id }}/edit">Edit</a>{% endif %}
+        {% if r.can_declassify %}
+        <form class="inline actions" method="post" action="/items/{{ i.id }}/declassify">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select class="inline-select" name="classification" aria-label="New level for {{ i.title }}">
+            {% for v, n in CLEARANCE_NAMES.items() if v < i.classification %}<option value="{{ v }}">{{ n }}</option>{% endfor %}
+          </select>
+          <button class="btn small secondary" type="submit">Declassify</button>
+        </form>
+        {% endif %}
+        {% if r.can_revoke %}
+        <form class="inline" method="post" action="/items/{{ i.id }}/revoke"
+              onsubmit="return confirm('Revoke item #{{ i.id }}? It will disappear from every dashboard.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small danger" type="submit">Revoke</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<div class="card empty-state">Nothing here yet. <a href="/items/new">Create an item</a>.</div>
+{% endif %}
+{% endblock %}

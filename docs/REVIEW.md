@@ -1,0 +1,66 @@
+# Full-project review: what was wrong and what changed
+
+The original 128 tests all passed, but most of them ran against stand-ins (`tests/harness.py`,
+`tests/support_db.py`), so nothing had ever exercised the three layers together. Every item below was
+reproduced on the real app first, then fixed, and now has a regression test in `tests/test_integration.py`
+(32 of those tests fail on the original code).
+
+Files owned by someone else were edited (the review asked for corrections). Owners: please read your section.
+
+## Kundi (database layer)
+| # | Problem | Fix |
+|---|---|---|
+| 1 | **Audit chain was not forward-secure** (the original contribution). Every `K_i` was re-derived from `AUDIT_SEED` on each call and nothing was deleted, so anyone with the seed could forge the whole history. | `audit/chain.py`: the server keeps only the current key in `<db>.auditkey` and overwrites it after each entry. Verification replays from the auditor's seed (`verify_chain(seed=...)`). See `docs/stride.md` for the honest limit (seed in `.env` in the demo). |
+| 2 | Concurrent requests (Flask runs threaded) sealed two entries with the same key index, so the log reported tampering when none happened. | Writer lock in `log_event`. |
+| 3 | The checkpoint file was a single shared `audit_checkpoint.txt` in the working directory: a fresh database was flagged as truncated by another database's checkpoint. | Checkpoint and key state are per database (`<db>.checkpoint`, `<db>.auditkey`). |
+| 4 | Wiping the **entire** audit table passed verification (`if checkpoint and rows`). A malformed checkpoint line crashed verification. | Checkpoint check runs on an empty table; the key counter also detects truncation; bad lines are skipped. |
+| 5 | **Declassifying an item made it permanently unreadable**: `classification` is in the AES-GCM AAD but only the column was updated. | New `service.declassify_item` re-seals the content; the declassify route uses it. |
+| 6 | `schema.sql` could not be run twice. | `CREATE TABLE IF NOT EXISTS`. |
+
+## Ahsan (backend layer)
+| # | Problem | Fix |
+|---|---|---|
+| 7 | `python run.py` on a fresh checkout crashed (no tables). | `create_app` creates the tables if missing. |
+| 8 | **`GET /api/items/<id>` never consumed a view**: `view_cap` was bypassable through the API. | It calls `db.consume_view` like the HTML route. |
+| 9 | **A JSON edit silently overwrote the item with empty content** (the route only read `request.form`). | Edit accepts JSON and forms. |
+| 10 | An admin could change **their own department** (and anyone's, with no validation), contradicting "users cannot change their own clearance/department". | Self-change denied and logged; admins cannot touch accounts above their own clearance; targets/departments must exist. |
+| 11 | Admin could create users with any role string, negative or text values (HTTP 500), a username or password the login form then refuses, or an `officer` (who can declassify). | Validation of role, ranges, username/password format (min 8), duplicate (409); integrity capped like clearance; officers are provisioned by the seed only. |
+| 12 | A denied create was logged as `CREATE_DENIED`, which is not in the frozen action list. | Logged as `CREATE` with result `DENIED`. |
+| 13 | `user` was only passed to the dashboard, so the admin, item and audit pages had no header, logout or admin link. | Context processor in `create_app`. |
+| 14 | No UI for creating items or changing clearance/department (routes existed). | Forms added (dashboard, admin). |
+
+## Amina (security layer)
+| # | Problem | Fix |
+|---|---|---|
+| 15 | **Demos 03, 04 and 07 ran against a fake harness**, so "done" had never been shown on the real routes. 03/04/07 also crashed when run as `python demo/03_sqli.py`. | `demo/_common.py` builds the real app and seed; all seven scripts run standalone. |
+| 16 | Demos 01 and 06 *claimed* the attack was logged without checking. | Every demo prints the matching audit-log rows. |
+| 17 | `X-Timestamp: ²` passed `isdigit()` but crashed `int()` (HTTP 500). | ASCII digits only, length-limited. |
+
+## Shared
+- `SECURE_MODE=true` (or `on`/`yes`) silently ran the app in **vulnerable** mode; only the exact string `1` counted. Now parsed properly.
+- Secure mode started without `MASTER_KEY`/`AUDIT_SEED` and then failed on the first request; now fails at start-up with the generation command.
+- `run.py` used `debug=True` (the Werkzeug debugger allows remote code execution); now off unless `FLASK_DEBUG=1` in vulnerable mode.
+- `ROLES` was missing from `app/config.py` although `docs/interfaces.md` lists it. Request bodies capped at 1 MB.
+- Stale status docs (`amina_done.md` said the other layers did not exist) updated; `.gitignore` covers the new sidecar files.
+
+## Not changed: decisions for the team
+1. **Create vs write-down.** Edit forbids write-down, but `POST /items/new` lets a SECRET user create a *public* item and put secrets in it. Either forbid `classification < clearance` on create or accept it as a known limit.
+2. A missing item is 404 while a forbidden one is 403, so item ids can be enumerated. Return 403/404 uniformly if that matters.
+3. `view_item` spends a view before decrypting; if decryption fails the view is still used.
+4. `save_item` inserts then updates in two commits; a crash between leaves an empty ciphertext row.
+5. `/login` is exempt from CSRF (login CSRF), and the `Secure` cookie flag needs `COOKIE_SECURE=1` behind HTTPS.
+6. `docs/interfaces.md` is frozen and untouched, but note that the replay signature includes the query string.
+7. Screenshots for `docs/demo_script.md` still have to be taken by hand.
+
+## Follow-up: UI and repository fixes (post-review)
+
+| # | Problem | Fix |
+|---|---|---|
+| 18 | **Declassify button silently lowered every item to Public**: `dashboard.html` posted field `level`, the route read `classification` (default `0`), so the officer's selection was ignored. | The route accepts both `classification` and `level` and rejects a missing level with 400 instead of defaulting to 0; the dashboard form now sends `classification`. Regression tests added for both. |
+| 19 | **The Admin link in the top bar was `/admin/` while the route is `/admin` → clicking it gave a 404.** | Nav link fixed and `/admin/` added as an alias. |
+| 20 | **Denied HTML pages leaked the rule details** ("no read-up: clearance 0 < classification 3") to the user, contradicting `policy.py` and STRIDE. | HTML denials now render the error page with a generic "Access denied"; the detailed reason stays in the audit log and the JSON API used by the demos. |
+| 21 | `error.html` existed but was never wired up: 403 showed plain text and 404 showed Flask's default page. | Registered HTTPException + Exception handlers returning `error.html` for HTML and JSON for API requests. |
+| 22 | **Dashboard list was not filtered in SECURE_MODE=0**, contradicting the "UI-only protection" demo story (`check_access` returned allow immediately). | `check_access(..., ignore_mode=True)` applies the real rules for the dashboard/buttons in both modes; a direct URL still bypasses in vulnerable mode (IDOR demo unchanged). |
+| 23 | `login.html` was a separate page with inline CSS, no dark mode, no `SECURE_MODE` banner and no hint of the demo accounts. | Rewritten on the shared `style.css` with dark mode, the vulnerability banner, an accessible error alert and a demo-account hint. |
+| 24 | Wide tables (dashboard, admin, audit, search) overflowed on narrow screens; inline forms were cramped; Revoke had no confirmation; item page had no Edit link; no active-nav state; admin had a create-department route but no form. | `.table-wrap` horizontal scroll, active nav highlighting, revoke confirmation, Edit/Revoke actions on the item page, department form in the admin console, dark-mode badge colours, focus outlines. |
+| 25 | The test suite took **7m24s** because every seeded/login test paid the production Argon2 cost. | Argon2 cost is overridable through `ARGON2_TIME_COST`/`ARGON2_MEMORY_COST`/`ARGON2_PARALLELISM`; `tests/conftest.py` lowers them for tests only. Full suite is now **260 passed in ~35s**. |

@@ -1,0 +1,30 @@
+{# OWNER: Ahsan (Backend layer) #}
+{% extends "base.html" %}
+{% block title %}{{ item.title }} · HierVault{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ item.title }}</h1>
+  <a class="btn secondary small" href="/dashboard">Back</a>
+</div>
+<div class="card">
+  <p class="meta-row">
+    <span class="badge c{{ item.classification }}">{{ CLEARANCE_NAMES[item.classification] }}</span>
+    <span class="badge">{{ item.type }}</span>
+    <span class="badge">integrity {{ INTEGRITY_NAMES[item.integrity] }}</span>
+    <span class="badge">{% if item.view_cap is none %}unlimited views{% else %}{{ item.views }} of {{ item.view_cap }} views used{% endif %}</span>
+    {% if item.expires_at %}<span class="badge">expires {{ item.expires_at|ts }}</span>{% endif %}
+  </p>
+  <pre class="content">{{ content }}</pre>
+  <div class="actions">
+    <a class="btn secondary small" href="/items/{{ item.id }}/download">Download</a>
+    {% if can_edit %}<a class="btn secondary small" href="/items/{{ item.id }}/edit">Edit</a>{% endif %}
+    {% if can_revoke %}
+    <form class="inline" method="post" action="/items/{{ item.id }}/revoke"
+          onsubmit="return confirm('Revoke this item? It will disappear from every dashboard.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn small danger" type="submit">Revoke</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

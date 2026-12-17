@@ -1,0 +1,63 @@
+{# OWNER: Ahsan (Backend layer) #}
+{% extends "base.html" %}
+{% block title %}Admin · HierVault{% endblock %}
+{% block content %}
+<h1>Admin console</h1>
+<p class="muted">Admins manage accounts. They cannot read items above their own clearance, cannot change their own level, and cannot grant more than they hold.</p>
+
+<h2>Users</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>User</th><th>Department</th><th>Clearance</th><th>Integrity</th><th>Role</th><th>Change</th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.id }}</td><td><strong>{{ u.username }}</strong></td><td>{{ u.department_name or '-' }}</td>
+      <td><span class="badge c{{ u.clearance }}">{{ CLEARANCE_NAMES[u.clearance] }}</span></td>
+      <td>{{ INTEGRITY_NAMES[u.integrity] }}</td><td>{{ u.role }}</td>
+      <td class="actions">
+        <form class="inline actions" method="post" action="/admin/users/{{ u.id }}/clearance">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select class="inline-select" name="clearance" aria-label="Clearance for {{ u.username }}">
+            {% for v, n in CLEARANCE_NAMES.items() %}<option value="{{ v }}" {{ 'selected' if v == u.clearance }}>{{ n }}</option>{% endfor %}
+          </select><button class="btn small secondary" type="submit">Set clearance</button>
+        </form>
+        <form class="inline actions" method="post" action="/admin/users/{{ u.id }}/department">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select class="inline-select" name="department_id" aria-label="Department for {{ u.username }}">
+            {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id == u.department_id }}>{{ d.name }}</option>{% endfor %}
+          </select><button class="btn small secondary" type="submit">Move</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2>Create user</h2>
+<form class="card" method="post" action="/admin/users">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <div><label for="username">Username</label><input id="username" name="username" required maxlength="32"></div>
+    <div><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="new-password"></div>
+    <div><label for="department_id">Department</label>
+      <select id="department_id" name="department_id">{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div><label for="clearance">Clearance</label>
+      <select id="clearance" name="clearance">{% for v, n in CLEARANCE_NAMES.items() %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="integrity">Integrity</label>
+      <select id="integrity" name="integrity">{% for v, n in INTEGRITY_NAMES.items() %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+    <div><label for="role">Role</label>
+      <select id="role" name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select></div>
+  </div>
+  <p><button class="btn" type="submit">Create user</button></p>
+</form>
+
+<h2>Departments</h2>
+<form class="card actions" method="post" action="/admin/departments">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label for="dept_name" class="sr-only">Department name</label>
+  <input id="dept_name" name="name" placeholder="New department name" required maxlength="100" style="max-width:280px">
+  <button class="btn secondary" type="submit">Add department</button>
+</form>
+{% endblock %}

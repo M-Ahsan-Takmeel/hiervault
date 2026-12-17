@@ -1,0 +1,43 @@
+{# OWNER: Ahsan (Backend layer) #}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HierVault{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if not secure_mode %}<div class="banner">SECURE_MODE=0: intentionally vulnerable build for attack demos. Do not use real data.</div>{% endif %}
+<header class="topbar">
+  <a class="brand" href="/dashboard">HierVault</a>
+  <nav aria-label="Main">
+    {% if me %}
+      <a href="/dashboard" class="{{ 'active' if request.path == '/dashboard' else '' }}">Dashboard</a>
+      <a href="/items/new" class="{{ 'active' if request.path == '/items/new' else '' }}">New item</a>
+      <a href="/search" class="{{ 'active' if request.path.startswith('/search') else '' }}">Search</a>
+      {% if me.role == 'admin' %}<a href="/admin" class="{{ 'active' if request.path.startswith('/admin') else '' }}">Admin</a>{% endif %}
+      {% if me.role in ('admin', 'officer') %}<a href="/audit/" class="{{ 'active' if request.path.startswith('/audit') else '' }}">Audit log</a>{% endif %}
+    {% endif %}
+  </nav>
+  <div class="who">
+    <span class="badge {{ 'secure' if secure_mode else 'weak' }}">SECURE_MODE {{ 'ON' if secure_mode else 'OFF' }}</span>
+    {% if me %}
+      <span class="who-user">{{ me.username }} · {{ CLEARANCE_NAMES[me.clearance] }} · integrity {{ INTEGRITY_NAMES[me.integrity] }} · {{ me.role }}</span>
+      <form class="inline" method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn secondary small" type="submit">Log out</button>
+      </form>
+    {% else %}
+      <a class="btn secondary small" href="/login">Log in</a>
+    {% endif %}
+  </div>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

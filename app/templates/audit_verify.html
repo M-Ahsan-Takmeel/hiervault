@@ -1,0 +1,34 @@
+{# OWNER: Ahsan (Backend layer) #}
+{% extends "base.html" %}
+{% block title %}Audit log · HierVault{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<div class="actions">
+  <a class="btn" href="/audit/verify">Verify integrity</a>
+  <a class="btn secondary" href="/audit/checkpoint">Export checkpoint</a>
+</div>
+{% if result %}
+  {% if result.ok %}
+    <div class="status ok"><strong>Chain intact.</strong> {{ result.checked }} entries checked, no broken link.</div>
+  {% else %}
+    <div class="status bad"><strong>Tampering detected.</strong> The first broken entry is #{{ result.first_broken_id }}
+      ({{ result.checked }} entries checked). Entries from that point on cannot be trusted.</div>
+  {% endif %}
+{% endif %}
+<h2>Latest {{ recent }} entries</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Time</th><th>User</th><th>Action</th><th>Item</th><th>Result</th><th>Detail</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr class="{{ 'denied' if e.result == 'DENIED' else ('fail' if e.result == 'FAIL' else '') }}">
+      <td>{{ e.id }}</td><td class="mono">{{ e.ts|ts }}</td><td>{{ e.username or e.user_id or '-' }}</td>
+      <td>{{ e.action }}</td><td>{{ e.item_id or '-' }}</td>
+      <td><span class="result {{ 'result-bad' if e.result != 'OK' else 'result-ok' }}">{{ e.result }}</span></td>
+      <td class="muted">{{ e.detail }}</td>
+    </tr>
+  {% else %}<tr><td colspan="7">No entries yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

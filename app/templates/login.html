@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · HierVault</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="login-body">
+{% if not secure_mode %}<div class="banner">SECURE_MODE=0: intentionally vulnerable build for attack demos. Do not use real data.</div>{% endif %}
+<main class="login-wrap">
+  <form class="card login-card" method="post" action="/login">
+    <div class="login-brand">
+      <span class="login-mark" aria-hidden="true">HV</span>
+      <div>
+        <h1>HierVault</h1>
+        <p class="muted">Priority-based secure vault</p>
+      </div>
+    </div>
+    {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+    <label for="username">Username</label>
+    <input id="username" name="username" autocomplete="username" required maxlength="64" autofocus>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+    <input type="hidden" name="next" value="{{ next or '' }}">
+    <button class="btn login-btn" type="submit">Sign in</button>
+    <div class="login-hint muted">
+      <strong>Demo accounts</strong> (password <code>Demo@12345</code>):
+      <code>public_user</code>, <code>internal_user</code>, <code>conf_user</code>,
+      <code>secret_user</code>, <code>admin</code>, <code>officer</code>
+    </div>
+  </form>
+  <p class="muted login-foot">Bell-LaPadula confidentiality · Biba integrity · AES-256-GCM · audited</p>
+</main>
+</body>
+</html>

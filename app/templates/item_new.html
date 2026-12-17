@@ -1,0 +1,29 @@
+{# OWNER: Ahsan (Backend layer) #}
+{% extends "base.html" %}
+{% block title %}New item · HierVault{% endblock %}
+{% block content %}
+<h1>New item</h1>
+<form class="card" method="post" action="/items/new">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="row">
+    <div><label for="type">Type</label>
+      <select id="type" name="type">
+        <option value="document" {{ 'selected' if form.get('type') == 'document' }}>Document</option>
+        <option value="secret" {{ 'selected' if form.get('type') == 'secret' }}>Secret (credential, key)</option>
+      </select></div>
+    <div><label for="integrity">Integrity level</label>
+      <select id="integrity" name="integrity">
+        {% for v, n in INTEGRITY_NAMES.items() if v <= me.integrity %}<option value="{{ v }}" {{ 'selected' if v == me.integrity }}>{{ n }}</option>{% endfor %}
+      </select></div>
+    <div><label for="view_cap">View cap (optional)</label><input id="view_cap" name="view_cap" inputmode="numeric" value="{{ form.get('view_cap', '') }}"></div>
+    <div><label for="expires_hours">Expires in hours (optional)</label><input id="expires_hours" name="expires_hours" inputmode="numeric" value="{{ form.get('expires_hours', '') }}"></div>
+  </div>
+  <label for="title">Title</label>
+  <input id="title" name="title" maxlength="120" required value="{{ form.get('title', '') }}">
+  <label for="content">Content</label>
+  <textarea id="content" name="content">{{ form.get('content', '') }}</textarea>
+  <p class="muted">The item is created at your clearance level ({{ CLEARANCE_NAMES[me.clearance] }}) in your department, and encrypted before it is stored.</p>
+  <button class="btn" type="submit">Save item</button>
+  <a class="btn secondary" href="/dashboard">Cancel</a>
+</form>
+{% endblock %}

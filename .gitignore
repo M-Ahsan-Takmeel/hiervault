@@ -1,0 +1,14 @@
+venv/
+.venv/
+__pycache__/
+*.db
+.env
+*.pyc
+keys/
+.pytest_cache/
+
+# audit key state + checkpoints are written next to the database
+*.auditkey
+*.checkpoint
+*.tmp
+audit_checkpoint.txt

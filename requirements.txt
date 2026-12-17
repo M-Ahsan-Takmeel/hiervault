@@ -1,0 +1,6 @@
+flask
+cryptography
+argon2-cffi
+python-dotenv
+pytest
+requests
