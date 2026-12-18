@@ -1,53 +1,185 @@
 {# OWNER: Ahsan (Backend layer) #}
 {% extends "base.html" %}
 {% block title %}Dashboard · HierVault{% endblock %}
+{% block head %}
+<div class="crumb"><span>Workspace</span><span class="sep">/</span><span>Dashboard</span></div>
+<h1>Your vault</h1>
+<div class="head-sub">Signed in as {{ me.username }} · {{ CLEARANCE_NAMES[me.clearance] }} clearance · {{ department_name }} department</div>
+{% endblock %}
+{% block head_actions %}
+<a class="btn secondary" href="/search">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  Search
+</a>
+<a class="btn" href="/items/new">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  New item
+</a>
+{% endblock %}
 {% block content %}
-<div class="page-head">
-  <div>
-    <h1>Your vault</h1>
-    <p class="muted">Only items you may open are listed (clearance, department and item policies).</p>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>
+      Items you can open
+    </div>
+    <div class="stat-value"><strong>{{ stats.visible }}</strong><span class="chip info">clearance filtered</span></div>
+    <div class="stat-foot">{{ department_name }} · {{ CLEARANCE_NAMES[me.clearance] }} and below</div>
   </div>
-  <a class="btn" href="/items/new">New item</a>
+  <div class="stat-card">
+    <div class="stat-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13.5"/><path d="M4 19.5h16"/><path d="M8 8h8M8 12h6"/></svg>
+      Your items
+    </div>
+    <div class="stat-value"><strong>{{ stats.owned }}</strong><span class="chip neutral">owned</span></div>
+    <div class="stat-foot">Items created by your account</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      Views used
+    </div>
+    <div class="stat-value"><strong>{{ stats.views }}</strong><span class="chip neutral">total</span></div>
+    <div class="stat-foot">Across the items you can open</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+      Denied attempts
+    </div>
+    <div class="stat-value"><strong>{{ stats.denied }}</strong><span class="chip {{ 'bad' if stats.denied else 'ok' }}">{{ 'review' if stats.denied else 'clean' }}</span></div>
+    <div class="stat-foot">Recorded in your audit trail</div>
+  </div>
 </div>
-{% if rows %}
-<div class="table-wrap">
-<table>
-  <thead><tr><th>#</th><th>Title</th><th>Type</th><th>Level</th><th>Integrity</th><th>Views</th><th>Actions</th></tr></thead>
-  <tbody>
-  {% for r in rows %}{% set i = r.item %}
-    <tr>
-      <td>{{ i.id }}</td>
-      <td><a class="item-link" href="/items/{{ i.id }}">{{ i.title }}</a></td>
-      <td>{{ i.type }}</td>
-      <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td>
-      <td>{{ INTEGRITY_NAMES[i.integrity] }}</td>
-      <td>{% if i.view_cap is none %}unlimited{% else %}{{ i.views }} / {{ i.view_cap }}{% endif %}</td>
-      <td class="actions">
-        <a class="btn small secondary" href="/items/{{ i.id }}/download">Download</a>
-        {% if r.can_edit %}<a class="btn small secondary" href="/items/{{ i.id }}/edit">Edit</a>{% endif %}
-        {% if r.can_declassify %}
-        <form class="inline actions" method="post" action="/items/{{ i.id }}/declassify">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <select class="inline-select" name="classification" aria-label="New level for {{ i.title }}">
-            {% for v, n in CLEARANCE_NAMES.items() if v < i.classification %}<option value="{{ v }}">{{ n }}</option>{% endfor %}
-          </select>
-          <button class="btn small secondary" type="submit">Declassify</button>
-        </form>
+
+<div class="dashboard-grid">
+  <div class="dashboard-col">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Vault items</h2>
+          <div class="sub">Only items allowed by your clearance, department and item policies</div>
+        </div>
+        <div class="actions"><span class="chip neutral">{{ rows|length }} item{{ '' if rows|length == 1 else 's' }}</span></div>
+      </div>
+      {% if rows %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title</th><th>Level</th><th>Integrity</th><th>Views</th><th>Actions</th></tr></thead>
+          <tbody>
+          {% for r in rows %}{% set i = r.item %}
+            <tr>
+              <td>
+                <a class="item-link" href="/items/{{ i.id }}">{{ i.title }}</a>
+                <div class="muted" style="font-size:.74rem">#{{ i.id }} · {{ i.type }}</div>
+              </td>
+              <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td>
+              <td>{{ INTEGRITY_NAMES[i.integrity] }}</td>
+              <td>{% if i.view_cap is none %}<span class="muted">unlimited</span>{% else %}{{ i.views }} / {{ i.view_cap }}{% endif %}</td>
+              <td>
+                <div class="cell-actions">
+                  <a class="btn small secondary" href="/items/{{ i.id }}/download">Download</a>
+                  {% if r.can_edit %}<a class="btn small secondary" href="/items/{{ i.id }}/edit">Edit</a>{% endif %}
+                  {% if r.can_declassify %}
+                  <form class="inline-form" method="post" action="/items/{{ i.id }}/declassify">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <select class="inline-select" name="classification" aria-label="New level for {{ i.title }}">
+                      {% for v, n in CLEARANCE_NAMES.items() if v < i.classification %}<option value="{{ v }}">{{ n }}</option>{% endfor %}
+                    </select>
+                    <button class="btn small secondary" type="submit">Declassify</button>
+                  </form>
+                  {% endif %}
+                  {% if r.can_revoke %}
+                  <form class="inline-form" method="post" action="/items/{{ i.id }}/revoke"
+                        onsubmit="return confirm('Revoke item #{{ i.id }}? It will disappear from every dashboard.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn small danger" type="submit">Revoke</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
+        <p>Nothing here yet.</p>
+        <a class="btn small" href="/items/new">Create an item</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="dashboard-col">
+    <div class="card">
+      <div class="card-head"><h2>Your access</h2></div>
+      <div class="card-body">
+        <div class="meter-list">
+          <div class="meter-row">
+            <div class="meter-top"><span>Clearance</span><strong>{{ CLEARANCE_NAMES[me.clearance] }}</strong></div>
+            <div class="meter"><span style="width:{{ (me.clearance / 3 * 100)|round|int }}%"></span></div>
+          </div>
+          <div class="meter-row">
+            <div class="meter-top"><span>Integrity</span><strong>{{ INTEGRITY_NAMES[me.integrity] }}</strong></div>
+            <div class="meter green"><span style="width:{{ (me.integrity / 2 * 100)|round|int }}%"></span></div>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="kv"><span>Department</span><strong>{{ department_name }}</strong></div>
+        <div class="kv"><span>Role</span><strong>{{ me.role }}</strong></div>
+        <div class="kv"><span>Account</span><strong>{{ me.username }}</strong></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Security posture</h2><span class="chip {{ 'ok' if secure_mode else 'bad' }}">{{ 'active' if secure_mode else 'bypassed' }}</span></div>
+      <div class="card-body">
+        <div class="posture-list">
+          <div class="posture-item">
+            <span class="tick {{ '' if secure_mode else 'bad' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div><strong>Encryption at rest</strong><span>{{ 'AES-256-GCM, per-item keys' if secure_mode else 'Plaintext storage in demo mode' }}</span></div>
+          </div>
+          <div class="posture-item">
+            <span class="tick {{ '' if secure_mode else 'bad' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div><strong>Audit chain</strong><span>{{ 'Key-evolving HMAC chain' if secure_mode else 'Unchained rows in demo mode' }}</span></div>
+          </div>
+          <div class="posture-item">
+            <span class="tick {{ '' if secure_mode else 'bad' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div><strong>Access rules</strong><span>{{ 'Bell-LaPadula + Biba' if secure_mode else 'Checks disabled in demo mode' }}</span></div>
+          </div>
+          <div class="posture-item">
+            <span class="tick {{ '' if secure_mode else 'bad' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <div><strong>Replay protection</strong><span>{{ 'HMAC signature + nonce' if secure_mode else 'API accepts unsigned calls' }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2>Recent activity</h2><a class="btn small ghost" href="/audit/">View log</a></div>
+      <div class="card-body">
+        {% if activity %}
+        <div class="activity-list">
+          {% for a in activity %}
+          <div class="activity-item">
+            <span class="avatar sm" aria-hidden="true">{{ me.username[:2]|upper }}</span>
+            <div class="activity-body">
+              <p><strong>{{ a.action|replace('_', ' ')|title }}</strong>{% if a.item_title %} · {{ a.item_title }}{% elif a.item_id %} · item #{{ a.item_id }}{% endif %}</p>
+              <div class="meta">{{ a.ts|ts }}{% if a.detail %} · {{ a.detail }}{% endif %}</div>
+            </div>
+            <span class="chip {{ 'ok' if a.result == 'OK' else ('bad' if a.result == 'DENIED' else 'warn') }}">{{ a.result }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state" style="padding:1.2rem 0">No activity recorded yet.</div>
         {% endif %}
-        {% if r.can_revoke %}
-        <form class="inline" method="post" action="/items/{{ i.id }}/revoke"
-              onsubmit="return confirm('Revoke item #{{ i.id }}? It will disappear from every dashboard.');">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="btn small danger" type="submit">Revoke</button>
-        </form>
-        {% endif %}
-      </td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
+      </div>
+    </div>
+  </div>
 </div>
-{% else %}
-<div class="card empty-state">Nothing here yet. <a href="/items/new">Create an item</a>.</div>
-{% endif %}
 {% endblock %}

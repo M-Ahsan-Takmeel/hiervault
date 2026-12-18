@@ -1,29 +1,44 @@
 {# OWNER: Ahsan (Backend layer) #}
 {% extends "base.html" %}
 {% block title %}New item · HierVault{% endblock %}
-{% block content %}
+{% block head %}
+<div class="crumb"><span>Workspace</span><span class="sep">/</span><span>New item</span></div>
 <h1>New item</h1>
+<div class="head-sub">Created at your clearance level in your department, encrypted before storage</div>
+{% endblock %}
+{% block head_actions %}
+<a class="btn secondary" href="/dashboard">Cancel</a>
+{% endblock %}
+{% block content %}
 <form class="card" method="post" action="/items/new">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <div class="row">
-    <div><label for="type">Type</label>
-      <select id="type" name="type">
-        <option value="document" {{ 'selected' if form.get('type') == 'document' }}>Document</option>
-        <option value="secret" {{ 'selected' if form.get('type') == 'secret' }}>Secret (credential, key)</option>
-      </select></div>
-    <div><label for="integrity">Integrity level</label>
-      <select id="integrity" name="integrity">
-        {% for v, n in INTEGRITY_NAMES.items() if v <= me.integrity %}<option value="{{ v }}" {{ 'selected' if v == me.integrity }}>{{ n }}</option>{% endfor %}
-      </select></div>
-    <div><label for="view_cap">View cap (optional)</label><input id="view_cap" name="view_cap" inputmode="numeric" value="{{ form.get('view_cap', '') }}"></div>
-    <div><label for="expires_hours">Expires in hours (optional)</label><input id="expires_hours" name="expires_hours" inputmode="numeric" value="{{ form.get('expires_hours', '') }}"></div>
+  <div class="card-head"><h2>Item details</h2><span class="chip neutral">{{ CLEARANCE_NAMES[me.clearance] }} · {{ me.role }}</span></div>
+  <div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-grid">
+      <div class="field"><label for="type">Type</label>
+        <select id="type" name="type">
+          <option value="document" {{ 'selected' if form.get('type') == 'document' }}>Document</option>
+          <option value="secret" {{ 'selected' if form.get('type') == 'secret' }}>Secret (credential, key)</option>
+        </select></div>
+      <div class="field"><label for="integrity">Integrity level</label>
+        <select id="integrity" name="integrity">
+          {% for v, n in INTEGRITY_NAMES.items() if v <= me.integrity %}<option value="{{ v }}" {{ 'selected' if v == me.integrity }}>{{ n }}</option>{% endfor %}
+        </select></div>
+      <div class="field"><label for="view_cap">View cap (optional)</label>
+        <input id="view_cap" name="view_cap" inputmode="numeric" placeholder="Unlimited" value="{{ form.get('view_cap', '') }}"></div>
+      <div class="field"><label for="expires_hours">Expires in hours (optional)</label>
+        <input id="expires_hours" name="expires_hours" inputmode="numeric" placeholder="Never" value="{{ form.get('expires_hours', '') }}"></div>
+    </div>
+    <div class="field"><label for="title">Title</label>
+      <input id="title" name="title" maxlength="120" required value="{{ form.get('title', '') }}" placeholder="e.g. Q3 board minutes"></div>
+    <div class="field"><label for="content">Content</label>
+      <textarea id="content" name="content" placeholder="Paste the document or secret here…">{{ form.get('content', '') }}</textarea>
+      <p class="form-hint">The item is created at your clearance level ({{ CLEARANCE_NAMES[me.clearance] }}) in your department, and encrypted before it is stored.</p>
+    </div>
+    <div class="form-actions">
+      <button class="btn" type="submit">Save item</button>
+      <a class="btn secondary" href="/dashboard">Cancel</a>
+    </div>
   </div>
-  <label for="title">Title</label>
-  <input id="title" name="title" maxlength="120" required value="{{ form.get('title', '') }}">
-  <label for="content">Content</label>
-  <textarea id="content" name="content">{{ form.get('content', '') }}</textarea>
-  <p class="muted">The item is created at your clearance level ({{ CLEARANCE_NAMES[me.clearance] }}) in your department, and encrypted before it is stored.</p>
-  <button class="btn" type="submit">Save item</button>
-  <a class="btn secondary" href="/dashboard">Cancel</a>
 </form>
 {% endblock %}

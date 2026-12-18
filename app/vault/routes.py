@@ -69,6 +69,11 @@ def _int_field(data, name, default, highest, lowest=0):
     return value
 
 
+def _department_name(department_id):
+    row = db.query_one("SELECT name FROM departments WHERE id = ?", (department_id,))
+    return row["name"] if row else "-"
+
+
 @bp.route("/dashboard")
 @login_required
 def dashboard():
@@ -84,7 +89,20 @@ def dashboard():
                 "can_declassify": policy.check_access(user, item, "declassify", ignore_mode=True).allowed,
                 "can_revoke": policy.check_revoke(user, item).allowed,
             })
-    return render_template("dashboard.html", rows=rows)
+    stats = {
+        "visible": len(rows),
+        "owned": sum(1 for r in rows if r["item"]["owner_id"] == user["id"]),
+        "views": sum((r["item"].get("views") or 0) for r in rows),
+        "denied": db.query_one(
+            "SELECT COUNT(*) AS n FROM audit_log WHERE user_id = ? AND result = 'DENIED'",
+            (user["id"],))["n"],
+    }
+    activity = db.query_all(
+        "SELECT a.id, a.ts, a.action, a.item_id, a.result, a.detail, i.title AS item_title "
+        "FROM audit_log a LEFT JOIN items i ON i.id = a.item_id "
+        "WHERE a.user_id = ? ORDER BY a.id DESC LIMIT 6", (user["id"],))
+    return render_template("dashboard.html", rows=rows, stats=stats, activity=activity,
+                           department_name=_department_name(user["department_id"]))
 
 
 def _run_search(term):
@@ -173,7 +191,8 @@ def view_item(item_id):
         return jsonify(id=item_id, title=item["title"], content=content.decode("utf-8", "replace"))
     return render_template("item_view.html", item=item, content=content.decode("utf-8", "replace"),
                            can_edit=policy.check_access(user, item, "edit", ignore_mode=True).allowed,
-                           can_revoke=policy.check_revoke(user, item).allowed)
+                           can_revoke=policy.check_revoke(user, item).allowed,
+                           department_name=_department_name(item["department_id"]))
 
 
 @bp.route("/items/<int:item_id>/edit", methods=["GET", "POST"])

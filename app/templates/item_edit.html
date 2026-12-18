@@ -1,14 +1,28 @@
 {# OWNER: Ahsan (Backend layer) #}
 {% extends "base.html" %}
 {% block title %}Edit {{ item.title }} · HierVault{% endblock %}
+{% block head %}
+<div class="crumb"><span>Workspace</span><span class="sep">/</span><a href="/items/{{ item.id }}">{{ item.title }}</a><span class="sep">/</span><span>Edit</span></div>
+<h1>Edit item</h1>
+<div class="head-sub">{{ item.title }} · {{ CLEARANCE_NAMES[item.classification] }}</div>
+{% endblock %}
+{% block head_actions %}
+<a class="btn secondary" href="/items/{{ item.id }}">Back to item</a>
+{% endblock %}
 {% block content %}
-<h1>Edit: {{ item.title }}</h1>
 <form class="card" method="post" action="/items/{{ item.id }}/edit">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label for="content">New content</label>
-  <textarea id="content" name="content"></textarea>
-  <p class="muted">This replaces the stored content. The current content is not shown here; open the item to read it.</p>
-  <button class="btn" type="submit">Replace content</button>
-  <a class="btn secondary" href="/dashboard">Cancel</a>
+  <div class="card-head"><h2>Replace content</h2><span class="chip warn">overwrites current content</span></div>
+  <div class="card-body">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="content">New content</label>
+      <textarea id="content" name="content"></textarea>
+      <p class="form-hint">This replaces the stored content. The current content is not shown here; open the item to read it.</p>
+    </div>
+    <div class="form-actions">
+      <button class="btn" type="submit">Replace content</button>
+      <a class="btn secondary" href="/items/{{ item.id }}">Cancel</a>
+    </div>
+  </div>
 </form>
 {% endblock %}

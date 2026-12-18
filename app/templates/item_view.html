@@ -1,30 +1,53 @@
 {# OWNER: Ahsan (Backend layer) #}
 {% extends "base.html" %}
 {% block title %}{{ item.title }} · HierVault{% endblock %}
+{% block head %}
+<div class="crumb"><span>Workspace</span><span class="sep">/</span><span>Vault item</span></div>
+<h1>{{ item.title }}</h1>
+<div class="head-sub">Item #{{ item.id }} · {{ item.type }}</div>
+{% endblock %}
+{% block head_actions %}
+<a class="btn secondary" href="/dashboard">Back</a>
+<a class="btn secondary" href="/items/{{ item.id }}/download">Download</a>
+{% if can_edit %}<a class="btn" href="/items/{{ item.id }}/edit">Edit</a>{% endif %}
+{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>{{ item.title }}</h1>
-  <a class="btn secondary small" href="/dashboard">Back</a>
-</div>
-<div class="card">
-  <p class="meta-row">
-    <span class="badge c{{ item.classification }}">{{ CLEARANCE_NAMES[item.classification] }}</span>
-    <span class="badge">{{ item.type }}</span>
-    <span class="badge">integrity {{ INTEGRITY_NAMES[item.integrity] }}</span>
-    <span class="badge">{% if item.view_cap is none %}unlimited views{% else %}{{ item.views }} of {{ item.view_cap }} views used{% endif %}</span>
-    {% if item.expires_at %}<span class="badge">expires {{ item.expires_at|ts }}</span>{% endif %}
-  </p>
-  <pre class="content">{{ content }}</pre>
-  <div class="actions">
-    <a class="btn secondary small" href="/items/{{ item.id }}/download">Download</a>
-    {% if can_edit %}<a class="btn secondary small" href="/items/{{ item.id }}/edit">Edit</a>{% endif %}
-    {% if can_revoke %}
-    <form class="inline" method="post" action="/items/{{ item.id }}/revoke"
-          onsubmit="return confirm('Revoke this item? It will disappear from every dashboard.');">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button class="btn small danger" type="submit">Revoke</button>
-    </form>
-    {% endif %}
+<div class="split">
+  <div class="card">
+    <div class="card-head"><h2>Content</h2><span class="chip {{ 'ok' if secure_mode else 'bad' }}">{{ 'decrypted for you' if secure_mode else 'stored plaintext' }}</span></div>
+    <div class="card-body">
+      <div class="meta-row">
+        <span class="badge c{{ item.classification }}">{{ CLEARANCE_NAMES[item.classification] }}</span>
+        <span class="badge">{{ item.type }}</span>
+        <span class="badge">integrity {{ INTEGRITY_NAMES[item.integrity] }}</span>
+        <span class="badge">{% if item.view_cap is none %}unlimited views{% else %}{{ item.views }} of {{ item.view_cap }} views used{% endif %}</span>
+        {% if item.expires_at %}<span class="badge">expires {{ item.expires_at|ts }}</span>{% endif %}
+      </div>
+      <pre class="content">{{ content }}</pre>
+      {% if can_revoke %}
+      <div class="actions" style="margin-top:14px">
+        <form class="inline-form" method="post" action="/items/{{ item.id }}/revoke"
+              onsubmit="return confirm('Revoke this item? It will disappear from every dashboard.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn small danger" type="submit">Revoke item</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Item details</h2></div>
+    <div class="card-body">
+      <div class="kv"><span>Classification</span><strong>{{ CLEARANCE_NAMES[item.classification] }}</strong></div>
+      <div class="kv"><span>Integrity</span><strong>{{ INTEGRITY_NAMES[item.integrity] }}</strong></div>
+      <div class="kv"><span>Type</span><strong>{{ item.type }}</strong></div>
+      <div class="kv"><span>Department</span><strong>{{ department_name }}</strong></div>
+      <div class="kv"><span>Owner</span><strong>#{{ item.owner_id }}</strong></div>
+      <div class="kv"><span>Views</span><strong>{% if item.view_cap is none %}{{ item.views }} · unlimited{% else %}{{ item.views }} / {{ item.view_cap }}{% endif %}</strong></div>
+      <div class="kv"><span>Expires</span><strong>{{ item.expires_at|ts if item.expires_at else 'never' }}</strong></div>
+      <div class="kv"><span>Status</span><strong>{{ 'revoked' if item.revoked else 'active' }}</strong></div>
+    </div>
   </div>
 </div>
 {% endblock %}

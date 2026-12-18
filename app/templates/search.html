@@ -1,32 +1,57 @@
 {# OWNER: Ahsan (Backend layer) #}
 {% extends "base.html" %}
 {% block title %}Search · HierVault{% endblock %}
-{% block content %}
+{% block head %}
+<div class="crumb"><span>Workspace</span><span class="sep">/</span><span>Search</span></div>
 <h1>Search</h1>
+<div class="head-sub">Find items you are allowed to open. Results are filtered by your access rules.</div>
+{% endblock %}
+{% block content %}
+
 <form class="card search-form" method="get" action="/search">
-  <label for="q">Title contains</label>
-  <div class="actions">
-    <input id="q" name="q" value="{{ q }}" maxlength="200" autofocus>
-    <button class="btn" type="submit">Search</button>
+  <div class="card-body">
+    <label for="q">Title contains</label>
+    <div class="search-row">
+      <input id="q" name="q" value="{{ q }}" maxlength="200" autofocus placeholder="Search by title…">
+      <button class="btn" type="submit">Search</button>
+    </div>
   </div>
 </form>
-{% if sql is defined and sql %}<div class="card"><div class="muted">Query run (vulnerable mode shows it for the demo):</div><div class="mono">{{ sql }}</div></div>{% endif %}
+
+{% if sql is defined and sql %}
+<div class="card">
+  <div class="card-head"><h2>Query run</h2><span class="chip bad">vulnerable mode</span></div>
+  <div class="card-body"><div class="muted" style="font-size:.8rem;margin-bottom:.4rem">Vulnerable mode shows the string-built SQL for the demo:</div><div class="code-block">{{ sql }}</div></div>
+</div>
+{% endif %}
 {% if sql_error is defined and sql_error %}<div class="flash error">SQL error: {{ sql_error }}</div>{% endif %}
+
 {% if items is not none %}
   {% if items %}
-  <div class="table-wrap">
-  <table><thead><tr><th>#</th><th>Title</th><th>Level</th></tr></thead><tbody>
-    {% for i in items %}<tr><td>{{ i.id }}</td><td><a href="/items/{{ i.id }}">{{ i.title }}</a></td>
-      <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td></tr>{% endfor %}
-  </tbody></table>
+  <div class="card">
+    <div class="card-head"><h2>Results</h2><span class="chip neutral">{{ items|length }} item{{ '' if items|length == 1 else 's' }}</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Title</th><th>Level</th></tr></thead><tbody>
+        {% for i in items %}<tr>
+          <td><a class="item-link" href="/items/{{ i.id }}">{{ i.title }}</a><div class="muted" style="font-size:.72rem">#{{ i.id }} · {{ i.type }}</div></td>
+          <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td>
+        </tr>{% endfor %}
+      </tbody></table>
+    </div>
   </div>
-  {% else %}<div class="card empty-state">No items you may open match that.</div>{% endif %}
+  {% else %}
+  <div class="card"><div class="empty-state">No items you may open match that.</div></div>
+  {% endif %}
 {% endif %}
+
 {% if raw %}
-  <div class="table-wrap">
-  <table><thead><tr>{% for c in raw.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
-    {% for row in raw.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% else %}<tr><td>No rows.</td></tr>{% endfor %}
-  </tbody></table>
+  <div class="card">
+    <div class="card-head"><h2>Raw query output</h2><span class="chip bad">demo</span></div>
+    <div class="table-wrap">
+      <table><thead><tr>{% for c in raw.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
+        {% for row in raw.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% else %}<tr><td>No rows.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
   </div>
 {% endif %}
 {% endblock %}

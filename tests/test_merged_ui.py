@@ -232,3 +232,30 @@ def test_admin_can_add_a_department_from_the_console(seeded):
     assert r.status_code == 302
     with app.app_context():
         assert any(d["name"] == "Legal" for d in db.list_departments())
+
+
+def test_dashboard_shell_has_sidebar_stat_tiles_and_theme_toggle(seeded):
+    app = seeded(True)
+    c = _form_login(app, "internal_user")
+    body = c.get("/dashboard").data.decode()
+    assert 'class="sidebar"' in body and 'href="/dashboard"' in body
+    for label in ("Items you can open", "Your items", "Views used", "Denied attempts",
+                  "Your access", "Security posture", "Recent activity"):
+        assert label in body, label
+    assert 'id="theme-toggle"' in body and "app.js" in body and "hv-theme" in body
+    assert "Admin console" not in body and "Audit log" not in body   # role-gated navigation
+
+
+def test_role_gated_navigation_and_denied_counter(seeded):
+    app = seeded(True)
+    officer = _form_login(app, "officer").get("/dashboard").data.decode()
+    assert "Audit log" in officer and "Admin console" not in officer
+    admin = _form_login(app, "admin").get("/dashboard").data.decode()
+    assert "Audit log" in admin and "Admin console" in admin
+
+    public = _form_login(app, "public_user")
+    assert public.get("/items/4").status_code == 403              # recorded denial
+    dash = public.get("/dashboard").data.decode()
+    import re
+    m = re.search(r"Denied attempts.*?<strong>(\d+)</strong>", dash, re.S)
+    assert m and int(m.group(1)) >= 1

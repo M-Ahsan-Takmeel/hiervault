@@ -1,10 +1,16 @@
 {# OWNER: Ahsan (Backend layer) #}
 {% extends "base.html" %}
 {% block title %}Error {{ code }} · HierVault{% endblock %}
+{% block head %}
+<div class="crumb"><span>HierVault</span><span class="sep">/</span><span>Error</span></div>
+<h1>Error {{ code }}</h1>
+{% endblock %}
 {% block content %}
-<div class="errorpage">
-  <div class="code">{{ code }}</div>
-  <p>{{ message }}</p>
-  <p><a class="btn" href="/dashboard">Back to the dashboard</a></p>
+<div class="card">
+  <div class="errorpage">
+    <div class="code">{{ code }}</div>
+    <p>{{ message }}</p>
+    <a class="btn" href="/dashboard">Back to the dashboard</a>
+  </div>
 </div>
 {% endblock %}

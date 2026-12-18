@@ -1,36 +1,75 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sign in · HierVault</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("hv-theme");
+        if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body class="login-body">
-{% if not secure_mode %}<div class="banner">SECURE_MODE=0: intentionally vulnerable build for attack demos. Do not use real data.</div>{% endif %}
-<main class="login-wrap">
-  <form class="card login-card" method="post" action="/login">
-    <div class="login-brand">
-      <span class="login-mark" aria-hidden="true">HV</span>
-      <div>
-        <h1>HierVault</h1>
-        <p class="muted">Priority-based secure vault</p>
-      </div>
+<body class="auth-body">
+<div class="auth-shell">
+  <aside class="auth-brand">
+    <div class="sidebar-head" style="padding:0">
+      <a class="brand" href="/login"><span class="brand-mark">HV</span><span>HierVault</span></a>
+      {% if secure_mode %}
+      <span class="status-pill ok"><span class="dot"></span>Protected</span>
+      {% else %}
+      <span class="status-pill bad"><span class="dot"></span>SECURE_MODE=0 · vulnerable demo</span>
+      {% endif %}
     </div>
-    {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
-    <label for="username">Username</label>
-    <input id="username" name="username" autocomplete="username" required maxlength="64" autofocus>
-    <label for="password">Password</label>
-    <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
-    <input type="hidden" name="next" value="{{ next or '' }}">
-    <button class="btn login-btn" type="submit">Sign in</button>
-    <div class="login-hint muted">
-      <strong>Demo accounts</strong> (password <code>Demo@12345</code>):
+
+    <div>
+      <h2>The vault your organisation can prove.</h2>
+      <p>Classified documents and secrets, protected by clearance and department rules, encrypted at rest and recorded in a tamper-evident audit log.</p>
+    </div>
+
+    <ul class="auth-points">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Bell-LaPadula confidentiality with department need-to-know</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Biba integrity — no write-up by lower-trust users</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> AES-256-GCM envelope encryption, per-item keys</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Key-evolving HMAC audit chain with verification</li>
+    </ul>
+
+    <div class="auth-demo">
+      <strong>Demo accounts</strong>
+      Password <code>Demo@12345</code> ·
       <code>public_user</code>, <code>internal_user</code>, <code>conf_user</code>,
       <code>secret_user</code>, <code>admin</code>, <code>officer</code>
     </div>
-  </form>
-  <p class="muted login-foot">Bell-LaPadula confidentiality · Biba integrity · AES-256-GCM · audited</p>
-</main>
+  </aside>
+
+  <main class="auth-main">
+    <button class="theme-toggle" id="theme-toggle" type="button" style="width:auto;align-self:flex-end;margin-bottom:.4rem">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="display:none"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <span class="theme-label">Light mode</span>
+    </button>
+    <h1>Sign in</h1>
+    <p class="sub">Use your organisation account to open the vault.</p>
+    {% if error %}<div class="flash error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" required maxlength="64" autofocus>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+      </div>
+      <input type="hidden" name="next" value="{{ next or '' }}">
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <p class="auth-foot">Bell-LaPadula confidentiality · Biba integrity · AES-256-GCM · audited</p>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>
