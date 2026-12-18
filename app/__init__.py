@@ -62,12 +62,13 @@ def create_app(database=None):
         # Every page (admin, item, audit...) gets `user`, so the header always shows who is logged
         # in plus the logout button. Before, only the dashboard passed it.
         # `me` is the name Ahsan's templates use; `user` is the name the rest of the code uses.
-        from app.config import CLEARANCE_NAMES, INTEGRITY_NAMES
+        from app.config import CLEARANCE, CLEARANCE_NAMES, INTEGRITY_NAMES
         try:
             u = current_user()
         except Exception:          # an error page must still render if the database is the problem
             u = None
         return {"user": u, "me": u, "secure_mode": app.config["SECURE_MODE"],
+                "can_create": bool(u) and u["clearance"] > CLEARANCE["PUBLIC"],
                 "CLEARANCE_NAMES": CLEARANCE_NAMES, "INTEGRITY_NAMES": INTEGRITY_NAMES}
 
     @app.template_filter("ts")

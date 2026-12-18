@@ -259,3 +259,19 @@ def test_role_gated_navigation_and_denied_counter(seeded):
     import re
     m = re.search(r"Denied attempts.*?<strong>(\d+)</strong>", dash, re.S)
     assert m and int(m.group(1)) >= 1
+
+
+def test_public_user_is_read_only_and_pointed_to_admin(seeded):
+    for secure in (True, False):
+        app = seeded(secure)
+        c = _form_login(app, "public_user")
+        dash = c.get("/dashboard").data.decode()
+        assert 'href="/items/new"' not in dash and "New item" not in dash
+        assert "Read-only account" in dash and "administrator" in dash
+        page = c.get("/items/new")
+        assert page.status_code == 403 and "administrator" in page.data.decode()
+        r = c.post("/items/new", data={"csrf_token": _csrf(c), "title": "nope", "content": "x"})
+        assert r.status_code == 403
+        with app.app_context():
+            row = db.query_one("SELECT result FROM audit_log WHERE action='CREATE' ORDER BY id DESC LIMIT 1")
+            assert row and row["result"] == "DENIED"

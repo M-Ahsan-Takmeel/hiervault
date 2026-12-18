@@ -11,12 +11,20 @@
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
   Search
 </a>
+{% if can_create %}
 <a class="btn" href="/items/new">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
   New item
 </a>
+{% endif %}
 {% endblock %}
 {% block content %}
+{% if not can_create %}
+<div class="notice" role="status">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+  <div><strong>Read-only account.</strong> Public accounts cannot add documents. Ask an administrator to add the document for you.</div>
+</div>
+{% endif %}
 
 <div class="stat-grid">
   <div class="stat-card">
@@ -108,7 +116,11 @@
       <div class="empty-state">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/></svg>
         <p>Nothing here yet.</p>
+        {% if can_create %}
         <a class="btn small" href="/items/new">Create an item</a>
+        {% else %}
+        <p class="muted" style="margin:0">Ask an administrator to add a document for you.</p>
+        {% endif %}
       </div>
       {% endif %}
     </div>

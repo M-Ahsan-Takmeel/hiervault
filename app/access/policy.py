@@ -117,10 +117,17 @@ def check_declassify_target(item, new_level):
     return _allow()
 
 
+def can_create_items(user):
+    """Public-level accounts are read-only: an administrator adds documents for them."""
+    return bool(user) and user["clearance"] > CLEARANCE["PUBLIC"]
+
+
 def check_create(user, meta):
     """Rules for a NEW item. `meta` has type, department_id, classification, integrity, view_cap."""
     if not user:
         return _deny("not authenticated")
+    if not can_create_items(user):
+        return _deny("public-level accounts cannot create items; ask an admin to add documents")
     if meta.get("type") not in ITEM_TYPES:
         return _deny("invalid item type")
     if meta.get("department_id") != user["department_id"]:

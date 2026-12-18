@@ -246,3 +246,13 @@ def test_admin_cannot_manage_user_above_their_clearance():
 def test_admin_change_department_ok_and_missing_target():
     assert policy.check_admin_change_department(admin(), user(id=2, clearance=INTERNAL), 2).allowed
     assert not policy.check_admin_change_department(admin(), None, 2).allowed
+
+
+# ---------------------------------------------------------------- public accounts are read-only
+
+def test_public_accounts_cannot_create_items():
+    public = user(clearance=PUBLIC)
+    d = policy.check_create(public, new(classification=PUBLIC, integrity=LOW))
+    assert not d.allowed and "public" in d.reason.lower()
+    assert not policy.can_create_items(public)
+    assert policy.can_create_items(user(clearance=INTERNAL))

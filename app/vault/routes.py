@@ -136,6 +136,12 @@ def search():
 @csrf_protect
 def create_item():
     user = current_user()
+    # Public-level accounts are read-only in BOTH modes: an admin adds documents for them.
+    if not policy.can_create_items(user):
+        if request.method == "GET":
+            return render_template("error.html", code=403,
+                                   message="Public accounts cannot add documents. Ask an administrator to add the document for you."), 403
+        return _deny(user, "create", None, "public-level accounts cannot create items; ask an admin to add documents")
     if request.method == "GET":
         return render_template("item_new.html", form={})
     data = _body()
