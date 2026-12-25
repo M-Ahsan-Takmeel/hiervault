@@ -175,7 +175,7 @@ def create_item():
         if not decision.allowed:
             return deny_access(user, "create", None, decision.reason)
     item_id = save_item(meta, content)
-    log_security_event(user["id"], "CREATE", item_id, "OK", meta["title"])
+    log_security_event(user["id"], "CREATE", item_id, "OK", "")
     if wants_json():
         return jsonify(id=item_id)
     flash("Item saved.", "ok")

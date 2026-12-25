@@ -273,7 +273,8 @@ processing by file/function, tables/transactions touched, outputs, failure respo
   - Secure mode: `check_create(user, meta)` (type, same department, classification equals own
     clearance, valid integrity ≤ own integrity, view_cap ≥ 1) — denial logs `CREATE`/`DENIED` 403.
   - `crypto.save_item(meta, content)` inserts row + encrypts in one transaction → item id.
-  - Logs `CREATE`/`OK` (detail title). JSON `{id}` 200 or flash + redirect 302 to item view.
+  - Logs `CREATE`/`OK` (item id only; titles are never written to audit detail). JSON `{id}` 200 or
+    flash + redirect 302 to item view.
 - **Output:** new item row (ciphertext or plaintext depending on mode), audit `CREATE`, JSON `{id}`
   or redirect to `/items/<id>`.
 - **Failures:** 403 public/CSRF/policy; 400 malformed/validation; 404 never; 500 on unexpected DB /

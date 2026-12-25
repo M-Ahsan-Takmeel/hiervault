@@ -23,7 +23,7 @@ Set `SECRET_KEY`, `MASTER_KEY` and `AUDIT_SEED` in `.env`. Secure mode is the de
 ```bash
 python demo/seed.py         # demo users + items, classroom password Demo@12345 for everyone
 python run.py               # tables are created automatically if the database is new
-pytest                      # 283 tests
+pytest                      # 284 tests
 python demo/01_idor.py      # ... up to 07_replay.py: each runs the attack before (=0) and after (=1)
 ```
 
@@ -38,6 +38,7 @@ python demo/01_idor.py      # ... up to 07_replay.py: each runs the attack befor
 
 Other notes:
 
+- Use a separate database (with its `.auditkey` and `.checkpoint` sidecars) for each mode. Never switch `SECURE_MODE` on an existing database: vulnerable mode stores plaintext and MD5 hashes, while secure mode expects AES-GCM ciphertext and Argon2 hashes. To reset a demo database, delete the DB plus sidecars and re-run `python demo/seed.py`.
 - Missing `SECRET_KEY` falls back to a random per-process key instead of a fixed development key.
 - Set `COOKIE_SECURE=1` (or serve over HTTPS) so the session cookie gets the `Secure` flag.
 - `public_user`/any Public-clearance account cannot create items in either mode and is told to ask an administrator. Secure mode also denies direct edit/revoke requests; the UI hides create/edit/revoke buttons in both modes. In the intentionally vulnerable `SECURE_MODE=0`, direct edit/revoke requests bypass policy checks (creation stays blocked).

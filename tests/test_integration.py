@@ -195,6 +195,23 @@ def test_denied_create_uses_the_documented_action_name(seeded):
     assert [a["result"] for a in audit_actions(app, "CREATE")] == ["DENIED"]
 
 
+def test_audit_log_does_not_leak_secret_item_titles(seeded):
+    """A3: audit rows must not expose item titles above the viewer's clearance."""
+    app = seeded(True)
+    secret, data = login(app, "secret_user")
+    title = "Project Nightfall"
+    r = secret.post("/items/new", json={"title": title, "classification": 3, "content": "classified"},
+                    headers={"X-CSRF-Token": data["csrf_token"]})
+    assert r.status_code == 200
+    created = [a for a in audit_actions(app, "CREATE") if a["result"] == "OK"]
+    assert created and all(title not in a["detail"] for a in created)
+    admin, _ = login(app, "admin")
+    page = admin.get("/audit/")
+    assert page.status_code == 200 and title.encode() not in page.data
+    with app.app_context():
+        assert audit.verify_chain()["ok"] is True
+
+
 @pytest.mark.parametrize("body", [{"title": "t", "classification": "abc"}, {"title": "t", "classification": -1},
                                   {"title": "t", "type": "weird"}])
 def test_create_rejects_bad_input_cleanly(seeded, body):
