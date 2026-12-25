@@ -49,6 +49,7 @@ Other notes:
 - [`VIVA.md`](VIVA.md) — architecture, request/data flow, responsibilities and speaking scripts for Ahsan / Amina / Kundi, exact technique-to-code map, and 15 shared viva questions.
 - [`PRESENTATION.md`](PRESENTATION.md) — presentation brief for a university Information Security evaluation (CIA framing, algorithms, narrative flow, honest limitations, and a ready-to-paste prompt for a presentation-generation AI).
 - [`structure.md`](structure.md) — technology inventory and complete Input → Processing → Output reference for all 19 application processes, including failure responses and `SECURE_MODE=0` differences.
+- [`vulnerabilities.md`](vulnerabilities.md) — intentional `SECURE_MODE=0` weaknesses grouped by member responsibility, with how each is made, how it works, and how to use it against the app.
 - [`.env.example`](.env.example) — required environment variables.
 - `docs/interfaces.md` — module contracts and replay-protection header format.
 - `docs/stride.md` — threat model and honest limitations.
