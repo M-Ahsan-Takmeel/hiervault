@@ -1,6 +1,6 @@
 # OWNER: Amina (Security + Testing layer). Kundi's real_app fixture lives in kundi_conftest.py.
 # Keep Argon2 cheap in tests (production defaults stay untouched); set BEFORE anything imports
-# app.auth.passwords. Without this the suite takes ~7 minutes instead of a few seconds.
+# app.auth. Without this the suite takes ~7 minutes instead of a few seconds.
 import os
 os.environ.setdefault("ARGON2_TIME_COST", "1")
 os.environ.setdefault("ARGON2_MEMORY_COST", "8192")
@@ -12,16 +12,15 @@ pytest_plugins = ["kundi_conftest"]
 
 import harness
 import support_db
-from app import db
-from app.auth.ratelimit import limiter
-from app.security import events as events_module
+from app import audit, db
+from app.auth import rate_limiter
 
 
 @pytest.fixture(autouse=True)
 def _fresh_limiter():
-    limiter.reset()
+    rate_limiter.reset()
     yield
-    limiter.reset()
+    rate_limiter.reset()
 
 
 @pytest.fixture
@@ -42,7 +41,7 @@ def audit_events(monkeypatch):
     def fake_log(user_id, action, item_id=None, result="OK", detail=""):
         captured.append(dict(user_id=user_id, action=action, item_id=item_id, result=result, detail=detail))
 
-    monkeypatch.setattr(events_module, "log", fake_log)
+    monkeypatch.setattr(audit, "log_event", fake_log)
     return captured
 
 

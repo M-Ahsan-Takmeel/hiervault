@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import requests  # noqa: E402
 
-from app.security.replay import sign_request  # noqa: E402
+from app.security import sign_request  # noqa: E402
 from demo._common import PASSWORD, banner, print_audit, start  # noqa: E402
 
 ITEM_ID = 4   # "Master API key", classification SECRET (see demo/seed.py)

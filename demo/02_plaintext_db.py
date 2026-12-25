@@ -27,7 +27,7 @@ def run(secure: bool):
     app = create_app(database=db_file)
     with app.app_context():
         db.init_db()
-        from app.vault.service import save_item
+        from app.crypto import save_item
         save_item({"title": "Master API key", "type": "secret", "department_id": 1,
                   "classification": 3, "integrity": 2, "owner_id": 1}, b"sk-live-TOP-SECRET-9f8e7d6c")
 

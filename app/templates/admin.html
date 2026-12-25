@@ -1,4 +1,4 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}Admin · HierVault{% endblock %}
 {% block head %}
@@ -44,35 +44,39 @@
       <table>
         <thead><tr><th>User</th><th>Department</th><th>Clearance</th><th>Integrity</th><th>Role</th><th>Change</th></tr></thead>
         <tbody>
-        {% for u in users %}
+        {% for account in users %}
           <tr>
             <td>
               <div style="display:flex;align-items:center;gap:.55rem">
-                <span class="avatar sm" aria-hidden="true">{{ u.username[:2]|upper }}</span>
-                <div><strong>{{ u.username }}</strong><div class="muted" style="font-size:.72rem">#{{ u.id }}</div></div>
+                <span class="avatar sm" aria-hidden="true">{{ account.username[:2]|upper }}</span>
+                <div><strong>{{ account.username }}</strong><div class="muted" style="font-size:.72rem">#{{ account.id }}</div></div>
               </div>
             </td>
-            <td>{{ u.department_name or '-' }}</td>
-            <td><span class="badge c{{ u.clearance }}">{{ CLEARANCE_NAMES[u.clearance] }}</span></td>
-            <td>{{ INTEGRITY_NAMES[u.integrity] }}</td>
-            <td><span class="chip {{ 'info' if u.role == 'admin' else ('warn' if u.role == 'officer' else 'neutral') }}">{{ u.role }}</span></td>
+            <td>{{ account.department_name or '-' }}</td>
+            <td><span class="badge c{{ account.clearance }}">{{ CLEARANCE_NAMES[account.clearance] }}</span></td>
+            <td>{{ INTEGRITY_NAMES[account.integrity] }}</td>
+            <td><span class="chip {{ 'info' if account.role == 'admin' else ('warn' if account.role == 'officer' else 'neutral') }}">{{ account.role }}</span></td>
             <td>
+              {% if secure_mode and (account.id == user.id or account.clearance > user.clearance) %}
+              <span class="muted">{{ 'Your account' if account.id == user.id else 'Higher clearance' }}</span>
+              {% else %}
               <div class="cell-actions">
-                <form class="inline-form" method="post" action="/admin/users/{{ u.id }}/clearance">
+                <form class="inline-form" method="post" action="/admin/users/{{ account.id }}/clearance">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <select class="inline-select" name="clearance" aria-label="Clearance for {{ u.username }}">
-                    {% for v, n in CLEARANCE_NAMES.items() %}<option value="{{ v }}" {{ 'selected' if v == u.clearance }}>{{ n }}</option>{% endfor %}
+                  <select class="inline-select" name="clearance" aria-label="Clearance for {{ account.username }}">
+                    {% for level, label in CLEARANCE_NAMES.items() %}<option value="{{ level }}" {{ 'selected' if level == account.clearance }}>{{ label }}</option>{% endfor %}
                   </select>
                   <button class="btn small secondary" type="submit">Set clearance</button>
                 </form>
-                <form class="inline-form" method="post" action="/admin/users/{{ u.id }}/department">
+                <form class="inline-form" method="post" action="/admin/users/{{ account.id }}/department">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <select class="inline-select" name="department_id" aria-label="Department for {{ u.username }}">
-                    {% for d in departments %}<option value="{{ d.id }}" {{ 'selected' if d.id == u.department_id }}>{{ d.name }}</option>{% endfor %}
+                  <select class="inline-select" name="department_id" aria-label="Department for {{ account.username }}">
+                    {% for department in departments %}<option value="{{ department.id }}" {{ 'selected' if department.id == account.department_id }}>{{ department.name }}</option>{% endfor %}
                   </select>
                   <button class="btn small secondary" type="submit">Move</button>
                 </form>
               </div>
+              {% endif %}
             </td>
           </tr>
         {% endfor %}
@@ -88,16 +92,16 @@
         <form method="post" action="/admin/users">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="form-grid">
-            <div class="field"><label for="username">Username</label><input id="username" name="username" required maxlength="32"></div>
-            <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="new-password"></div>
+            <div class="field"><label for="username">Username</label><input id="username" name="username" required maxlength="64"></div>
+            <div class="field"><label for="password">Password{% if secure_mode %} (8–128 characters){% endif %}</label><input id="password" name="password" type="password" required {% if secure_mode %}minlength="8" maxlength="128"{% endif %} autocomplete="new-password"></div>
             <div class="field"><label for="department_id">Department</label>
-              <select id="department_id" name="department_id">{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></div>
+              <select id="department_id" name="department_id">{% for department in departments %}<option value="{{ department.id }}">{{ department.name }}</option>{% endfor %}</select></div>
             <div class="field"><label for="clearance">Clearance</label>
-              <select id="clearance" name="clearance">{% for v, n in CLEARANCE_NAMES.items() %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+              <select id="clearance" name="clearance">{% for level, label in CLEARANCE_NAMES.items() %}<option value="{{ level }}">{{ label }}</option>{% endfor %}</select></div>
             <div class="field"><label for="integrity">Integrity</label>
-              <select id="integrity" name="integrity">{% for v, n in INTEGRITY_NAMES.items() %}<option value="{{ v }}">{{ n }}</option>{% endfor %}</select></div>
+              <select id="integrity" name="integrity">{% for level, label in INTEGRITY_NAMES.items() %}<option value="{{ level }}">{{ label }}</option>{% endfor %}</select></div>
             <div class="field"><label for="role">Role</label>
-              <select id="role" name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select></div>
+              <select id="role" name="role">{% for role_name in roles %}<option value="{{ role_name }}">{{ role_name }}</option>{% endfor %}</select></div>
           </div>
           <div class="form-actions"><button class="btn" type="submit">Create user</button></div>
         </form>
@@ -108,7 +112,7 @@
       <div class="card-head"><h2>Departments</h2><span class="chip neutral">{{ departments|length }}</span></div>
       <div class="card-body">
         <div class="actions" style="margin-bottom:14px">
-          {% for d in departments %}<span class="badge">{{ d.name }}</span>{% endfor %}
+          {% for department in departments %}<span class="badge">{{ department.name }}</span>{% endfor %}
         </div>
         <form class="search-form" method="post" action="/admin/departments">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

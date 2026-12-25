@@ -6,9 +6,9 @@ import time
 import pytest
 
 import support_db
-from app.auth import routes
-from app.auth.passwords import hash_password, needs_rehash, verify_password
-from app.security.replay import sign_request
+from app import auth
+from app.auth import hash_password, needs_rehash, verify_password
+from app.security import sign_request
 
 PW = "Demo@12345"
 
@@ -264,9 +264,9 @@ def test_secrets_never_written_to_audit_log(make_app, audit_events):
 # ------------------------------------------------------------------ rate limiting
 def test_login_rate_limit_secure(make_app, audit_events):
     c = make_app(True).test_client()
-    codes = [login(c, f"ghost{i}", "x").status_code for i in range(routes.LOGIN_LIMIT + 3)]
-    assert codes[:routes.LOGIN_LIMIT] == [401] * routes.LOGIN_LIMIT
-    assert codes[routes.LOGIN_LIMIT:] == [429] * 3
+    codes = [login(c, f"ghost{i}", "x").status_code for i in range(auth.LOGIN_LIMIT + 3)]
+    assert codes[:auth.LOGIN_LIMIT] == [401] * auth.LOGIN_LIMIT
+    assert codes[auth.LOGIN_LIMIT:] == [429] * 3
     assert actions(audit_events).count("RATE_LIMITED") == 1       # logged once, not per request
     r = login(c, "ghost", "x")
     assert int(r.headers["Retry-After"]) >= 1
@@ -274,7 +274,7 @@ def test_login_rate_limit_secure(make_app, audit_events):
 
 def test_no_rate_limit_in_vulnerable_mode(make_app):
     c = make_app(False).test_client()
-    assert all(login(c, f"ghost{i}", "x").status_code == 401 for i in range(routes.LOGIN_LIMIT + 5))
+    assert all(login(c, f"ghost{i}", "x").status_code == 401 for i in range(auth.LOGIN_LIMIT + 5))
 
 
 # ------------------------------------------------------------------ replay protection

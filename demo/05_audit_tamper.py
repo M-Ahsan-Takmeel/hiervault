@@ -20,7 +20,7 @@ def run(secure: bool):
     os.environ["DATABASE"] = db_file
 
     from app import create_app, db
-    from app.audit.chain import log_event, verify_chain
+    from app.audit import log_event, verify_chain
 
     app = create_app(database=db_file)
     with app.app_context():

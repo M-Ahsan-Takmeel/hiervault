@@ -1,4 +1,4 @@
-# OWNER: Ahsan (Backend layer) - added when his backend was merged into the fixed project.
+# OWNER: Amina (tests & demos) — exercises Kundi's UI after the backend merge.
 # Browser-style (HTML form) flows on the REAL app: GET pages, create/edit forms, revoke, search page,
 # audit pages. Item ids: see tests/test_integration.py (seeded fixture).
 import pytest
@@ -120,7 +120,7 @@ def test_dashboard_buttons_follow_the_rules(seeded):
 def test_audit_checkpoint_and_security_headers(seeded):
     app = seeded(True)
     with app.app_context():
-        from app.audit.chain import log_event
+        from app.audit import log_event
         for i in range(5):
             log_event(1, "VIEW", i, "OK", "x")
     a = _form_login(app, "admin")

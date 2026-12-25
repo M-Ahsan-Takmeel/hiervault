@@ -1,7 +1,7 @@
 # OWNER: Amina (Security + Testing layer)
 # PURPOSE: A01 demo - IDOR (Insecure Direct Object Reference). A low-clearance user simply changes the
 # item id in the URL and asks for a SECRET item that belongs to a different department.
-#   SECURE_MODE=0: check_access always allows (app/access/policy.py), so it works.
+#   SECURE_MODE=0: check_access always allows (app/access.py), so it works.
 #   SECURE_MODE=1: no-read-up and need-to-know both block it, and the denial is written to the audit log.
 # Run:  python demo/01_idor.py
 import os

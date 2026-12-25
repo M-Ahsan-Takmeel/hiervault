@@ -1,10 +1,10 @@
-/* OWNER: Ahsan (Backend layer) */
+/* OWNER: Kundi (Database, audit log & UI) */
 /* HierVault — corporate dark vault UI. Theme is set on <html data-theme="dark|light">. */
 :root, [data-theme="dark"]{
   --bg:#0a0e13; --bg-elev:#0e141c; --card:#121a24; --card-2:#16202c;
   --line:#1f2b3a; --line-soft:#18222e;
-  --ink:#e8eef7; --muted:#93a3b8; --muted-2:#6f8095;
-  --brand:#4f8cff; --brand-ink:#fff; --brand-soft:rgba(79,140,255,.14);
+  --ink:#e8eef7; --muted:#a8b7ca; --muted-2:#93a6bf;
+  --brand:#88b5ff; --brand-ink:#07172e; --brand-soft:rgba(79,140,255,.14);
   --ok:#3ddc97; --ok-bg:rgba(61,220,151,.12);
   --warn:#f5b455; --warn-bg:rgba(245,180,85,.13);
   --bad:#ff6b6b; --bad-bg:rgba(255,107,107,.12);
@@ -15,9 +15,9 @@
 [data-theme="light"]{
   --bg:#f4f6fb; --bg-elev:#fff; --card:#fff; --card-2:#f7f9fd;
   --line:#e2e8f2; --line-soft:#edf1f7;
-  --ink:#111827; --muted:#5f6d82; --muted-2:#8492a6;
+  --ink:#111827; --muted:#526078; --muted-2:#5a6880;
   --brand:#2563eb; --brand-ink:#fff; --brand-soft:#e8efff;
-  --ok:#0f9d63; --ok-bg:#e6f7ef;
+  --ok:#087049; --ok-bg:#e6f7ef;
   --warn:#a15c00; --warn-bg:#fff4dc;
   --bad:#c02626; --bad-bg:#fdecec;
   --shadow:0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.05);
@@ -202,7 +202,7 @@ tr.denied td{background:var(--bad-bg)} tr.fail td{background:var(--warn-bg)}
 .btn.secondary:hover{background:var(--card-2);filter:none}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
 .btn.ghost:hover{background:var(--card-2);color:var(--ink)}
-.btn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.danger{background:var(--bad-bg);border-color:transparent;color:var(--bad)}
 .btn.danger-outline{background:transparent;border-color:rgba(255,107,107,.45);color:var(--bad)}
 .btn.small{padding:.2rem .55rem;font-size:.75rem;border-radius:7px}
 .icon-btn{
@@ -335,9 +335,31 @@ pre.content{
   .head-sub{display:none}
   .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (min-width:901px){.btn.close-nav{display:none}}
+.head-title,.activity-body,.kv,.item-link,.auth-demo,.flash{overflow-wrap:anywhere}
+.sidebar-head,.card-head,.crumb{flex-wrap:wrap}
+.card,.auth-shell,.auth-main,.auth-brand,.search-row input{min-width:0}
+.card-head .sub,.stat-foot,.activity-body .meta{font-size:.8rem}
+.auth-brand h2{margin-bottom:.55rem}
+.auth-points li{line-height:1.6}
+.sidebar{height:100dvh}
+@media (max-width:900px){
+  .sidebar{width:min(310px,94vw)}
+  .nav-item,.icon-btn,.theme-toggle,.btn{min-height:44px}
+  .icon-btn{min-width:44px}
+  .btn.small{min-height:36px}
+}
 @media (max-width:560px){
-  .stat-grid{grid-template-columns:minmax(0,1fr)}
-  .head-actions{width:100%}
+  .content-head{flex-wrap:wrap;gap:10px;position:static}
+  .stat-grid,.stat-grid.three{grid-template-columns:minmax(0,1fr);gap:10px}
+  .stat-card{padding:12px 16px}
+  .head-actions:not(:empty){width:100%}
+  .head-actions:empty{display:none}
   .head-actions .btn{flex:1}
   .user-meta span{max-width:140px}
+  .auth-body{padding:12px;grid-template-columns:minmax(0,1fr)}
+  .auth-main,.auth-brand{padding:20px}
+  .auth-points{display:none}
+  .card-body,.card-head{padding:14px}
 }
+@media (prefers-reduced-motion:reduce){.sidebar,.sidebar-backdrop,.btn{transition:none}}

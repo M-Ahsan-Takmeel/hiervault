@@ -1,9 +1,9 @@
-# OWNER: Ahsan (Backend layer)
-# Tests for app/access/policy.py: every Bell-LaPadula / Biba / need-to-know / item-policy rule.
+# OWNER: Ahsan (Backend, access control & encryption)
+# Tests for app/access.py: every Bell-LaPadula / Biba / need-to-know / item-policy rule.
 import pytest
 
-from app.access.policy import check_access
-from app.security.common import now
+from app.access import check_access
+from app.security import now
 
 SECURE = {"SECURE_MODE": True}
 
@@ -49,13 +49,13 @@ def test_need_to_know_same_department_allowed():
 
 
 def test_need_to_know_blocks_other_department(monkeypatch):
-    monkeypatch.setattr("app.access.policy._has_grant", lambda uid, iid: False)
+    monkeypatch.setattr("app.access._has_grant", lambda uid, iid: False)
     d = check_access(user(department_id=5, clearance=3), item(department_id=9, classification=1), "view")
     assert not d.allowed and "need-to-know" in d.reason
 
 
 def test_grant_overrides_need_to_know(monkeypatch):
-    monkeypatch.setattr("app.access.policy._has_grant", lambda uid, iid: True)
+    monkeypatch.setattr("app.access._has_grant", lambda uid, iid: True)
     d = check_access(user(department_id=5, clearance=3), item(department_id=9, classification=1), "view")
     assert d.allowed
 

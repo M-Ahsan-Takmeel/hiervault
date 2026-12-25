@@ -1,17 +1,17 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}New item · HierVault{% endblock %}
 {% block head %}
 <div class="crumb"><span>Workspace</span><span class="sep">/</span><span>New item</span></div>
 <h1>New item</h1>
-<div class="head-sub">Created at your clearance level in your department, encrypted before storage</div>
+<div class="head-sub">Your department · {{ CLEARANCE_NAMES[user.clearance] }} clearance</div>
 {% endblock %}
 {% block head_actions %}
 <a class="btn secondary" href="/dashboard">Cancel</a>
 {% endblock %}
 {% block content %}
 <form class="card" method="post" action="/items/new">
-  <div class="card-head"><h2>Item details</h2><span class="chip neutral">{{ CLEARANCE_NAMES[me.clearance] }} · {{ me.role }}</span></div>
+  <div class="card-head"><h2>Item details</h2><span class="chip neutral">{{ CLEARANCE_NAMES[user.clearance] }} · {{ user.role }}</span></div>
   <div class="card-body">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-grid">
@@ -22,7 +22,7 @@
         </select></div>
       <div class="field"><label for="integrity">Integrity level</label>
         <select id="integrity" name="integrity">
-          {% for v, n in INTEGRITY_NAMES.items() if v <= me.integrity %}<option value="{{ v }}" {{ 'selected' if v == me.integrity }}>{{ n }}</option>{% endfor %}
+          {% for level, label in INTEGRITY_NAMES.items() if level <= user.integrity %}<option value="{{ level }}" {{ 'selected' if level == form.get('integrity', user.integrity)|int }}>{{ label }}</option>{% endfor %}
         </select></div>
       <div class="field"><label for="view_cap">View cap (optional)</label>
         <input id="view_cap" name="view_cap" inputmode="numeric" placeholder="Unlimited" value="{{ form.get('view_cap', '') }}"></div>
@@ -33,7 +33,7 @@
       <input id="title" name="title" maxlength="120" required value="{{ form.get('title', '') }}" placeholder="e.g. Q3 board minutes"></div>
     <div class="field"><label for="content">Content</label>
       <textarea id="content" name="content" placeholder="Paste the document or secret here…">{{ form.get('content', '') }}</textarea>
-      <p class="form-hint">The item is created at your clearance level ({{ CLEARANCE_NAMES[me.clearance] }}) in your department, and encrypted before it is stored.</p>
+      <p class="form-hint">{% if secure_mode %}Content is encrypted before storage. Opening or downloading the item uses one view, including the preview after saving.{% else %}Demo mode stores content in plain text. Use sample data only.{% endif %}</p>
     </div>
     <div class="form-actions">
       <button class="btn" type="submit">Save item</button>

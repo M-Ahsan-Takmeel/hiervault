@@ -1,10 +1,10 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}Search · HierVault{% endblock %}
 {% block head %}
 <div class="crumb"><span>Workspace</span><span class="sep">/</span><span>Search</span></div>
 <h1>Search</h1>
-<div class="head-sub">Find items you are allowed to open. Results are filtered by your access rules.</div>
+<div class="head-sub">{{ 'Results follow your current access permissions.' if secure_mode else 'Demo mode: search results are unfiltered.' }}</div>
 {% endblock %}
 {% block content %}
 
@@ -32,9 +32,9 @@
     <div class="card-head"><h2>Results</h2><span class="chip neutral">{{ items|length }} item{{ '' if items|length == 1 else 's' }}</span></div>
     <div class="table-wrap">
       <table><thead><tr><th>Title</th><th>Level</th></tr></thead><tbody>
-        {% for i in items %}<tr>
-          <td><a class="item-link" href="/items/{{ i.id }}">{{ i.title }}</a><div class="muted" style="font-size:.72rem">#{{ i.id }} · {{ i.type }}</div></td>
-          <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td>
+        {% for item in items %}<tr>
+          <td><a class="item-link" href="/items/{{ item.id }}">{{ item.title }}</a><div class="muted" style="font-size:.72rem">#{{ item.id }} · {{ item.type }}</div></td>
+          <td><span class="badge c{{ item.classification }}">{{ CLEARANCE_NAMES[item.classification] }}</span></td>
         </tr>{% endfor %}
       </tbody></table>
     </div>
@@ -48,8 +48,8 @@
   <div class="card">
     <div class="card-head"><h2>Raw query output</h2><span class="chip bad">demo</span></div>
     <div class="table-wrap">
-      <table><thead><tr>{% for c in raw.cols %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>
-        {% for row in raw.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% else %}<tr><td>No rows.</td></tr>{% endfor %}
+      <table><thead><tr>{% for column in raw.cols %}<th>{{ column }}</th>{% endfor %}</tr></thead><tbody>
+        {% for row in raw.rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% else %}<tr><td>No rows.</td></tr>{% endfor %}
       </tbody></table>
     </div>
   </div>

@@ -9,9 +9,8 @@ from flask import Flask, jsonify, render_template_string, request
 from werkzeug.serving import make_server
 
 from app import auth, db
-from app.auth import current_user, login_required, role_required
-from app.auth.passwords import hash_password
-from app.security.replay import require_signed
+from app.auth import current_user, hash_password, login_required, role_required
+from app.security import require_signed
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PASSWORD = "Demo@12345"

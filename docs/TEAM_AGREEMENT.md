@@ -8,11 +8,11 @@ The exact function names and data shapes are in `docs/interfaces.md` and the tab
 3. **Everything has two modes.** Each part must behave weakly when `SECURE_MODE=0` and securely when `SECURE_MODE=1`. Each person adds the weak mode for their own part.
 
 ## Who owns what
-| | Kundi: Database layer | Ahsan: Backend layer | Amina: Security layer |
+| | Kundi: Database, audit log & UI | Ahsan: Backend, access control & encryption | Amina: Authentication, security controls, testing & demos |
 |---|---|---|---|
-| Files | `schema.sql`, `db.py`, `vault/crypto.py`, `vault/service.py`, `audit/chain.py`, `demo/seed.py` | `__init__.py`, `access/`, `vault/routes.py`, `audit/routes.py`, `templates/`, `static/` | `auth/`, `security/`, `demo/01-07`, `tests/test_auth_replay.py`, `docs/stride.md`, `docs/demo_script.md` |
+| Files | `schema.sql`, `db.py`, `audit.py`, `templates/`, `static/`, `demo/seed.py` | `__init__.py`, `config.py` (shared), `access.py`, `vault.py`, `crypto.py` | `auth.py`, `security.py`, `demo/01-07`, `tests/`, `docs/stride.md`, `docs/demo_script.md` |
 | OWASP | A02, A08, A09 | A01 | A07, A03 |
-| Original work | Key-evolving HMAC audit chain | none (heaviest core logic) | Replay attack and defence |
+| Original work | Key-evolving HMAC audit chain | AES-256-GCM envelope encryption with AAD binding + transactional sealing | Replay attack and defence (HMAC + nonce) |
 
 Full detail for each person is in `docs/brief_kundi.md`, `docs/brief_ahsan.md` and `docs/brief_amina.md`.
 

@@ -24,11 +24,12 @@ prints the matching rows of the audit log, which is the "blocked and logged" evi
    now denied, plus the `/audit/verify` page reporting the log as intact.
 4. Run all 7 demo scripts back to back, screenshotting the "before" (SECURE_MODE=0) and "after"
    (SECURE_MODE=1) console output for each.
-5. Finish on `05_audit_tamper.py` and `07_replay.py` specifically, since these show the two
-   original contributions (the key-evolving HMAC chain and the replay protection) rather than
-   standard checklist items.
+5. Finish on `02_plaintext_db.py`, `05_audit_tamper.py` and `07_replay.py` specifically, since
+   these cover the three original contributions (AES-256-GCM envelope encryption with AAD, the
+   key-evolving HMAC audit chain, and HMAC + nonce replay protection) rather than standard checklist
+   items.
 
 ## Test suite
-`pytest` (260 tests) runs all automated tests (passwords, sessions, lockout, rate
-limiting, CSRF, replay protection, SQL injection, encryption, the audit chain, and every access
+`pytest` (283 tests) runs all automated tests (configuration/hardening, passwords, sessions, lockout, rate
+limiting, CSRF, replay protection, SQL injection, encryption, the audit chain, the UI, and every access
 policy rule).

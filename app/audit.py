@@ -1,27 +1,28 @@
-# OWNER: Kundi (Database layer)
-# PURPOSE: tamper-evident audit log.
-#
-#   SECURE_MODE=0: plain rows, no chain at all - any row can be edited or deleted undetected (A09 demo).
-#
-#   SECURE_MODE=1: ORIGINAL CONTRIBUTION - key-evolving (forward-secure) HMAC chain:
-#
-#       Tag_i   = HMAC_SHA256(K_i, entry_i || Tag_{i-1})
-#       K_{i+1} = SHA256(K_i || "ratchet")        and K_i is then OVERWRITTEN
-#
-#   The server keeps ONLY the current key, in a small state file next to the database (never in the
-#   DB). Right after Tag_i is computed the file is rewritten with K_{i+1}, so K_i no longer exists on
-#   the server. SHA-256 cannot be run backwards, so someone who breaks in later and steals the state
-#   file can seal NEW entries but cannot forge or alter entries that were sealed before.
-#
-#   Verification replays the ratchet from K_0 = SHA256(AUDIT_SEED). IMPORTANT: for the forward
-#   security to hold, AUDIT_SEED must be held by the auditor (offline) and removed from the server
-#   once the chain is started; verify_chain(seed=...) takes it as an argument. In the class demo it
-#   stays in .env for convenience, which still gives tamper detection and truncation detection but
-#   NOT forward security against an attacker who reads .env.
-#
-#   Truncation (deleting the newest rows) is caught two ways: the state file's counter is ahead of the
-#   rows left in the DB, and periodic checkpoints (latest tag written outside the DB) point at rows
-#   that no longer exist.
+# OWNER: Kundi (Database, audit log & UI)
+"""Tamper-evident audit log, verification/checkpoint routes and the key-evolving HMAC chain.
+
+SECURE_MODE=0 (intentionally vulnerable classroom demo, A09):
+    Plain rows, no chain at all - any row can be edited or deleted undetected.
+
+SECURE_MODE=1 (original contribution - key-evolving / forward-secure HMAC chain):
+    Tag_i   = HMAC_SHA256(K_i, entry_i || Tag_{i-1})
+    K_{i+1} = SHA256(K_i || "ratchet")        and K_i is then OVERWRITTEN
+
+The server keeps ONLY the current key, in a small state file next to the database (never in the
+DB). Right after Tag_i is computed the file is rewritten with K_{i+1}, so K_i no longer exists on
+the server. SHA-256 cannot be run backwards, so someone who breaks in later and steals the state
+file can seal NEW entries but cannot forge or alter entries that were sealed before.
+
+Verification replays the ratchet from K_0 = SHA256(AUDIT_SEED). IMPORTANT: for the forward
+security to hold, AUDIT_SEED must be held by the auditor (offline) and removed from the server
+once the chain is started; verify_chain(seed=...) takes it as an argument. In the class demo it
+stays in .env for convenience, which still gives tamper detection and truncation detection but
+NOT forward security against an attacker who reads .env.
+
+Truncation (deleting the newest rows) is caught two ways: the state file's counter is ahead of the
+rows left in the DB, and periodic checkpoints (latest tag written outside the DB) point at rows
+that no longer exist.
+"""
 import hashlib
 import hmac
 import json
@@ -29,19 +30,23 @@ import os
 import threading
 import time
 
-from flask import current_app, has_app_context
+from flask import Blueprint, Response, abort, current_app, has_app_context, jsonify, render_template
 
 from app import db
-from app.security.common import secure_mode
+from app.auth import role_required
+from app.security import secure_mode, wants_json
+
+bp = Blueprint("audit", __name__)
 
 _SEED_ENV = "AUDIT_SEED"                    # root secret; K_0 = SHA256(seed)
 CHECKPOINT_PATH = "audit_checkpoint.txt"    # legacy fallback name; see _checkpoint_path()
 CHECKPOINT_EVERY = 5                        # write a checkpoint every N sealed entries
 GENESIS_TAG = "GENESIS"
+RECENT = 200
 
 # One writer at a time: two threads reading the same "last row" would seal two entries with the same
 # key index and the chain would then look tampered with when it is not.
-_LOCK = threading.RLock()
+audit_lock = threading.RLock()
 
 
 # ---------------------------------------------------------------- paths (per database, so two
@@ -66,7 +71,10 @@ def _clean(text, limit=500) -> str:
 
 
 def _seed_key(seed=None) -> bytes:
-    seed = seed or os.getenv(_SEED_ENV)
+    # Each Flask app freezes its configuration at startup. A different
+    # demo app in the same process may have changed the environment since.
+    if seed is None:
+        seed = current_app.config["AUDIT_SEED"] if has_app_context() else os.getenv(_SEED_ENV)
     if not seed:
         raise RuntimeError("AUDIT_SEED is not set (needed to start or verify the audit chain).")
     return hashlib.sha256(seed.encode("utf-8")).digest()
@@ -80,7 +88,10 @@ def _load_state():
     try:
         with open(_state_path(), "r", encoding="utf-8") as f:
             data = json.load(f)
-        return {"index": int(data["index"]), "key": bytes.fromhex(data["key"])}
+        index, key = int(data["index"]), bytes.fromhex(data["key"])
+        if index < 0 or len(key) != 32:
+            raise RuntimeError("Invalid audit state. Restore the trusted state file.")
+        return {"index": index, "key": key}
     except (OSError, ValueError, KeyError, TypeError):
         return None
 
@@ -98,7 +109,7 @@ def _store_state(index: int, key: bytes) -> None:
 
 
 def _current_key(count: int):
-    """(index, key) to seal the NEXT entry. `count` is the number of rows already in the log."""
+    """Return (index, key) to seal the NEXT entry. `count` is the number of rows already in the log."""
     state = _load_state()
     if state is None:
         # First entry ever, or the state file was lost: rebuild from the seed (needs AUDIT_SEED).
@@ -125,16 +136,18 @@ def _last_entry():
 
 # ---------------------------------------------------------------- writing
 def log_event(user_id, action, item_id=None, result="OK", detail=""):
+    """Append one audit entry. In secure mode it is chained and the key ratchets immediately."""
     action, detail, result = _clean(action, 50), _clean(detail), _clean(result, 20)
     ts = int(time.time())
 
     if not secure_mode():
+        # SECURE_MODE=0 (intentionally vulnerable): no chain material; rows can be edited undetected.
         db.execute(
             "INSERT INTO audit_log(ts,user_id,action,item_id,result,detail,prev_hash,tag)"
             " VALUES (?,?,?,?,?,?,?,?)", (ts, user_id, action, item_id, result, detail, "", ""))
         return
 
-    with _LOCK:
+    with audit_lock:
         count = db.query_one("SELECT COUNT(*) AS n FROM audit_log")["n"]
         last = _last_entry()
         prev_tag = last["tag"] if last else GENESIS_TAG
@@ -155,7 +168,15 @@ def log_event(user_id, action, item_id=None, result="OK", detail=""):
 
 # ---------------------------------------------------------------- verifying
 def verify_chain(seed=None):
-    """Replays the whole chain. Returns {ok, first_broken_id, checked}.
+    """Verify the whole log under the writer lock so an append cannot look like tampering."""
+    # Hold the writer's lock while comparing the database with the sidecars.
+    # Otherwise a valid append between reads could look like a deleted row.
+    with audit_lock:
+        return _verify_snapshot(seed)
+
+
+def _verify_snapshot(seed):
+    """Replay the whole chain. Returns {ok, first_broken_id, checked}.
     `seed` (optional) is the auditor's copy of AUDIT_SEED; defaults to the environment variable.
     In vulnerable mode there is no chain, so this always reports ok (nothing CAN be detected)."""
     rows = [dict(r) for r in db.query_all("SELECT * FROM audit_log ORDER BY id")]
@@ -168,7 +189,8 @@ def verify_chain(seed=None):
     key = _seed_key(seed)
     prev_tag = GENESIS_TAG
     for row in rows:
-        entry = _entry_bytes(row["ts"], row["user_id"], row["action"], row["item_id"], row["result"], row["detail"])
+        entry = _entry_bytes(row["ts"], row["user_id"], row["action"], row["item_id"],
+                             row["result"], row["detail"])
         expected = hmac.new(key, entry + prev_tag.encode("utf-8"), hashlib.sha256).hexdigest()
         stored = str(row["tag"] or "").encode("utf-8")       # bytes: compare_digest rejects non-ASCII str
         if row["prev_hash"] != prev_tag or not hmac.compare_digest(stored, expected.encode("utf-8")):
@@ -201,12 +223,12 @@ def write_checkpoint(entry_id: int, tag: str, path: str = None) -> None:
 
 
 def read_checkpoint(path: str = None):
-    """Returns the LAST well-formed checkpoint line as {entry_id, tag}, or None if there is none."""
+    """Return the LAST well-formed checkpoint line as {entry_id, tag}, or None if there is none."""
     path = path or _checkpoint_path()
     if not os.path.exists(path):
         return None
     with open(path, "r", encoding="utf-8") as f:
-        lines = [ln.strip() for ln in f if ln.strip()]
+        lines = [line.strip() for line in f if line.strip()]
     for line in reversed(lines):
         try:
             entry_id, tag = line.split(",", 1)
@@ -216,3 +238,39 @@ def read_checkpoint(path: str = None):
         if entry_id >= 1:
             return {"entry_id": entry_id, "tag": tag}
     return None
+
+
+# ---------------------------------------------------------------- audit routes
+def recent_audit_entries():
+    return db.query_all(
+        "SELECT a.id, a.ts, a.user_id, u.username, a.action, a.item_id, a.result, a.detail "
+        "FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT ?", (RECENT,))
+
+
+@bp.route("/audit/")
+@role_required("admin", "officer")
+def index():
+    return render_template("audit_verify.html", result=None, entries=recent_audit_entries(), recent=RECENT)
+
+
+@bp.route("/audit/verify")
+@role_required("admin", "officer")
+def verify():
+    result = verify_chain()           # {ok, first_broken_id, checked}
+    if wants_json():
+        return jsonify(result)
+    return render_template("audit_verify.html", result=result, entries=recent_audit_entries(), recent=RECENT)
+
+
+@bp.route("/audit/checkpoint")
+@role_required("admin", "officer")
+def checkpoint():
+    """Newest chain checkpoint as text, to keep OUTSIDE the database (detects deletion of the newest rows)."""
+    cp = read_checkpoint()
+    if cp is None:
+        if not wants_json():
+            return render_template("error.html", code=404,
+                                   message="No checkpoint yet. Secure mode creates one every five entries."), 404
+        abort(404)
+    return Response(f"{cp['entry_id']},{cp['tag']}\n", mimetype="text/plain",
+                    headers={"Content-Disposition": 'attachment; filename="audit-checkpoint.txt"'})

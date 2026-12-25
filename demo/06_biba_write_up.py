@@ -2,7 +2,7 @@
 # PURPOSE: Biba "no write-up" demo. A user with MEDIUM integrity tries to edit an item that requires
 # HIGH integrity (an official record), which would let lower-trust input corrupt a high-trust record.
 #   SECURE_MODE=0: check_access always allows, so the edit succeeds.
-#   SECURE_MODE=1: the Biba rule in app/access/policy.py blocks it and the denial is logged.
+#   SECURE_MODE=1: the Biba rule in app/access.py blocks it and the denial is logged.
 # Run:  python demo/06_biba_write_up.py
 import os
 import sys

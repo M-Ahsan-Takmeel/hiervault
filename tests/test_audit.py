@@ -1,11 +1,11 @@
-# OWNER: Kundi (Database layer)
-# Tests for app/audit/chain.py: normal hash-chain behaviour, and the original key-evolving HMAC chain.
+# OWNER: Amina (tests & demos) — exercises Kundi's app/audit.py
+# Tests for app/audit.py: normal hash-chain behaviour, and the original key-evolving HMAC chain.
 import os
 
 import pytest
 
 from app import db
-from app.audit.chain import (
+from app.audit import (
     CHECKPOINT_EVERY,
     CHECKPOINT_PATH,
     log_event,

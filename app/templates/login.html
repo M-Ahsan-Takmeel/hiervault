@@ -1,3 +1,4 @@
+{# OWNER: Kundi (Database, audit log & UI) — sign-in page; security behavior reviewed by Amina #}
 <!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -26,8 +27,9 @@
       {% endif %}
     </div>
 
+    {% if secure_mode %}
     <div>
-      <h2>The vault your organisation can prove.</h2>
+      <h2>Classified documents and secrets</h2>
       <p>Classified documents and secrets, protected by clearance and department rules, encrypted at rest and recorded in a tamper-evident audit log.</p>
     </div>
 
@@ -38,12 +40,20 @@
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Key-evolving HMAC audit chain with verification</li>
     </ul>
 
+    {% else %}
+    <div>
+      <h2>Vulnerable demo</h2>
+      <p>Access checks and encryption are disabled. Use sample data only.</p>
+    </div>
+    {% endif %}
+    {% if not secure_mode %}
     <div class="auth-demo">
       <strong>Demo accounts</strong>
       Password <code>Demo@12345</code> ·
       <code>public_user</code>, <code>internal_user</code>, <code>conf_user</code>,
       <code>secret_user</code>, <code>admin</code>, <code>officer</code>
     </div>
+    {% endif %}
   </aside>
 
   <main class="auth-main">
@@ -67,7 +77,7 @@
       <input type="hidden" name="next" value="{{ next or '' }}">
       <button class="btn" type="submit">Sign in</button>
     </form>
-    <p class="auth-foot">Bell-LaPadula confidentiality · Biba integrity · AES-256-GCM · audited</p>
+    <p class="auth-foot">{{ 'Access is recorded in the audit log.' if secure_mode else 'Local classroom demonstration only.' }}</p>
   </main>
 </div>
 <script src="{{ url_for('static', filename='app.js') }}"></script>

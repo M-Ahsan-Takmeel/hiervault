@@ -1,10 +1,10 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}Audit log · HierVault{% endblock %}
 {% block head %}
 <div class="crumb"><span>Administration</span><span class="sep">/</span><span>Audit log</span></div>
 <h1>Audit log</h1>
-<div class="head-sub">Every login, view, denial and admin action is recorded. Verify the chain to prove nothing changed.</div>
+<div class="head-sub">Review access decisions and check the recorded entries for changes.</div>
 {% endblock %}
 {% block head_actions %}
 <a class="btn secondary" href="/audit/checkpoint">Export checkpoint</a>
@@ -21,7 +21,9 @@
   <div class="stat-card">
     <div class="stat-label">Chain status</div>
     <div class="stat-value">
-      {% if result %}
+      {% if not secure_mode %}
+        <strong class="stat-text">Disabled</strong>
+      {% elif result %}
         <strong class="stat-text">{{ 'OK' if result.ok else 'Broken' }}</strong>
         <span class="chip {{ 'ok' if result.ok else 'bad' }}">{{ result.checked }} checked</span>
       {% else %}
@@ -37,7 +39,9 @@
   </div>
 </div>
 
-{% if result %}
+{% if result and not secure_mode %}
+  <div class="status bad" role="alert">Verification unavailable. Demo entries have no authentication tags.</div>
+{% elif result %}
   {% if result.ok %}
     <div class="status ok"><strong>Chain intact.</strong> {{ result.checked }} entries checked, no broken link.</div>
   {% else %}
@@ -55,15 +59,15 @@
     <table>
       <thead><tr><th>#</th><th>Time</th><th>User</th><th>Action</th><th>Item</th><th>Result</th><th>Detail</th></tr></thead>
       <tbody>
-      {% for e in entries %}
-        <tr class="{{ 'denied' if e.result == 'DENIED' else ('fail' if e.result == 'FAIL' else '') }}">
-          <td class="mono">{{ e.id }}</td>
-          <td class="mono">{{ e.ts|ts }}</td>
-          <td>{{ e.username or e.user_id or '-' }}</td>
-          <td>{{ e.action }}</td>
-          <td>{{ e.item_id or '-' }}</td>
-          <td><span class="result {{ 'result-ok' if e.result == 'OK' else 'result-bad' }}">{{ e.result }}</span></td>
-          <td class="muted">{{ e.detail }}</td>
+      {% for entry in entries %}
+        <tr class="{{ 'denied' if entry.result == 'DENIED' else ('fail' if entry.result == 'FAIL' else '') }}">
+          <td class="mono">{{ entry.id }}</td>
+          <td class="mono">{{ entry.ts|ts }}</td>
+          <td>{{ entry.username or entry.user_id or '-' }}</td>
+          <td>{{ entry.action }}</td>
+          <td>{{ entry.item_id or '-' }}</td>
+          <td><span class="result {{ 'result-ok' if entry.result == 'OK' else 'result-bad' }}">{{ entry.result }}</span></td>
+          <td class="muted">{{ entry.detail }}</td>
         </tr>
       {% else %}
         <tr><td colspan="7"><div class="empty-state">No entries yet.</div></td></tr>

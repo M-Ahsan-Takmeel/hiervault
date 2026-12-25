@@ -7,8 +7,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import create_app, db
-from app.auth.passwords import hash_password
-from app.vault.service import save_item
+from app.auth import hash_password
+from app.crypto import save_item
 
 PASSWORD = "Demo@12345"
 
@@ -38,8 +38,10 @@ def seed():
         dept_ids[name] = db.create_department(name)
 
     user_ids = {}
-    pw_hash = hash_password(PASSWORD)
     for username, dept, clearance, integrity, role in USERS:
+        # Even when classmates share a demo password, each account should
+        # have its own random Argon2 salt and therefore a different hash.
+        pw_hash = hash_password(PASSWORD)
         user_ids[username] = db.create_user(username, pw_hash, dept_ids[dept], clearance, integrity, role)
 
     owner = user_ids["admin"]

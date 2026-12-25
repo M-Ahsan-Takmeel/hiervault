@@ -1,4 +1,4 @@
--- OWNER: Kundi (Database layer). FROZEN after Day 1: changes need all 3 members to agree.
+-- OWNER: Kundi (Database, audit log & UI). FROZEN after Day 1: changes need all 3 members to agree.
 CREATE TABLE IF NOT EXISTS departments(
   id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL);
 
@@ -19,13 +19,13 @@ CREATE TABLE IF NOT EXISTS items(
   id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,   -- 'secret' | 'document'
   department_id INTEGER NOT NULL, classification INTEGER NOT NULL, integrity INTEGER NOT NULL,
   owner_id INTEGER NOT NULL,
-  ciphertext BLOB, nonce BLOB, wrapped_key BLOB, wrap_nonce BLOB,   -- Kundi only
+  ciphertext BLOB, nonce BLOB, wrapped_key BLOB, wrap_nonce BLOB,   -- written by app/crypto.py only
   expires_at INTEGER, view_cap INTEGER, views INTEGER DEFAULT 0, revoked INTEGER DEFAULT 0);
 
 CREATE TABLE IF NOT EXISTS grants(user_id INTEGER, item_id INTEGER, granted_by INTEGER);
 
 CREATE TABLE IF NOT EXISTS audit_log(
   id INTEGER PRIMARY KEY, ts INTEGER, user_id INTEGER, action TEXT, item_id INTEGER,
-  result TEXT, detail TEXT, prev_hash TEXT, tag TEXT);                -- Kundi only
+  result TEXT, detail TEXT, prev_hash TEXT, tag TEXT);                -- written by app/audit.py only
 
-CREATE TABLE IF NOT EXISTS nonces(nonce TEXT PRIMARY KEY, session_id TEXT, ts INTEGER);  -- Amina
+CREATE TABLE IF NOT EXISTS nonces(nonce TEXT PRIMARY KEY, session_id TEXT, ts INTEGER);  -- app/security.py replay

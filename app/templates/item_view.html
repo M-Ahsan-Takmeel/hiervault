@@ -1,4 +1,4 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}{{ item.title }} · HierVault{% endblock %}
 {% block head %}
@@ -8,7 +8,9 @@
 {% endblock %}
 {% block head_actions %}
 <a class="btn secondary" href="/dashboard">Back</a>
+{% if not secure_mode or item.view_cap is none or item.views < item.view_cap %}
 <a class="btn secondary" href="/items/{{ item.id }}/download">Download</a>
+{% endif %}
 {% if can_edit %}<a class="btn" href="/items/{{ item.id }}/edit">Edit</a>{% endif %}
 {% endblock %}
 {% block content %}

@@ -3,7 +3,7 @@
 import pytest
 
 import support_db
-from app.security.replay import sign_request
+from app.security import sign_request
 
 PW = "Demo@12345"
 SQLI_USERNAMES = ["admin' --", "' OR '1'='1' --", "low_user' --", "x' OR 1=1 --"]

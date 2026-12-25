@@ -1,10 +1,10 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}Dashboard · HierVault{% endblock %}
 {% block head %}
 <div class="crumb"><span>Workspace</span><span class="sep">/</span><span>Dashboard</span></div>
 <h1>Your vault</h1>
-<div class="head-sub">Signed in as {{ me.username }} · {{ CLEARANCE_NAMES[me.clearance] }} clearance · {{ department_name }} department</div>
+<div class="head-sub">Signed in as {{ user.username }} · {{ CLEARANCE_NAMES[user.clearance] }} clearance · {{ department_name }} department</div>
 {% endblock %}
 {% block head_actions %}
 <a class="btn secondary" href="/search">
@@ -33,7 +33,7 @@
       Items you can open
     </div>
     <div class="stat-value"><strong>{{ stats.visible }}</strong><span class="chip info">clearance filtered</span></div>
-    <div class="stat-foot">{{ department_name }} · {{ CLEARANCE_NAMES[me.clearance] }} and below</div>
+    <div class="stat-foot">{{ department_name }} · {{ CLEARANCE_NAMES[user.clearance] }} and below</div>
   </div>
   <div class="stat-card">
     <div class="stat-label">
@@ -76,31 +76,31 @@
         <table>
           <thead><tr><th>Title</th><th>Level</th><th>Integrity</th><th>Views</th><th>Actions</th></tr></thead>
           <tbody>
-          {% for r in rows %}{% set i = r.item %}
+          {% for row in rows %}{% set item = row.item %}
             <tr>
               <td>
-                <a class="item-link" href="/items/{{ i.id }}">{{ i.title }}</a>
-                <div class="muted" style="font-size:.74rem">#{{ i.id }} · {{ i.type }}</div>
+                <a class="item-link" href="/items/{{ item.id }}">{{ item.title }}</a>
+                <div class="muted" style="font-size:.74rem">#{{ item.id }} · {{ item.type }}</div>
               </td>
-              <td><span class="badge c{{ i.classification }}">{{ CLEARANCE_NAMES[i.classification] }}</span></td>
-              <td>{{ INTEGRITY_NAMES[i.integrity] }}</td>
-              <td>{% if i.view_cap is none %}<span class="muted">unlimited</span>{% else %}{{ i.views }} / {{ i.view_cap }}{% endif %}</td>
+              <td><span class="badge c{{ item.classification }}">{{ CLEARANCE_NAMES[item.classification] }}</span></td>
+              <td>{{ INTEGRITY_NAMES[item.integrity] }}</td>
+              <td>{% if item.view_cap is none %}<span class="muted">unlimited</span>{% else %}{{ item.views }} / {{ item.view_cap }}{% endif %}</td>
               <td>
                 <div class="cell-actions">
-                  <a class="btn small secondary" href="/items/{{ i.id }}/download">Download</a>
-                  {% if r.can_edit %}<a class="btn small secondary" href="/items/{{ i.id }}/edit">Edit</a>{% endif %}
-                  {% if r.can_declassify %}
-                  <form class="inline-form" method="post" action="/items/{{ i.id }}/declassify">
+                  <a class="btn small secondary" href="/items/{{ item.id }}/download">Download</a>
+                  {% if row.can_edit %}<a class="btn small secondary" href="/items/{{ item.id }}/edit">Edit</a>{% endif %}
+                  {% if row.can_declassify %}
+                  <form class="inline-form" method="post" action="/items/{{ item.id }}/declassify">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <select class="inline-select" name="classification" aria-label="New level for {{ i.title }}">
-                      {% for v, n in CLEARANCE_NAMES.items() if v < i.classification %}<option value="{{ v }}">{{ n }}</option>{% endfor %}
+                    <select class="inline-select" name="classification" aria-label="New level for {{ item.title }}">
+                      {% for level, label in CLEARANCE_NAMES.items() if level < item.classification %}<option value="{{ level }}">{{ label }}</option>{% endfor %}
                     </select>
                     <button class="btn small secondary" type="submit">Declassify</button>
                   </form>
                   {% endif %}
-                  {% if r.can_revoke %}
-                  <form class="inline-form" method="post" action="/items/{{ i.id }}/revoke"
-                        onsubmit="return confirm('Revoke item #{{ i.id }}? It will disappear from every dashboard.');">
+                  {% if row.can_revoke %}
+                  <form class="inline-form" method="post" action="/items/{{ item.id }}/revoke"
+                        onsubmit="return confirm('Revoke item #{{ item.id }}? It will disappear from every dashboard.');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button class="btn small danger" type="submit">Revoke</button>
                   </form>
@@ -132,18 +132,18 @@
       <div class="card-body">
         <div class="meter-list">
           <div class="meter-row">
-            <div class="meter-top"><span>Clearance</span><strong>{{ CLEARANCE_NAMES[me.clearance] }}</strong></div>
-            <div class="meter"><span style="width:{{ (me.clearance / 3 * 100)|round|int }}%"></span></div>
+            <div class="meter-top"><span>Clearance</span><strong>{{ CLEARANCE_NAMES[user.clearance] }}</strong></div>
+            <div class="meter"><span style="width:{{ (user.clearance / 3 * 100)|round|int }}%"></span></div>
           </div>
           <div class="meter-row">
-            <div class="meter-top"><span>Integrity</span><strong>{{ INTEGRITY_NAMES[me.integrity] }}</strong></div>
-            <div class="meter green"><span style="width:{{ (me.integrity / 2 * 100)|round|int }}%"></span></div>
+            <div class="meter-top"><span>Integrity</span><strong>{{ INTEGRITY_NAMES[user.integrity] }}</strong></div>
+            <div class="meter green"><span style="width:{{ (user.integrity / 2 * 100)|round|int }}%"></span></div>
           </div>
         </div>
         <div class="divider"></div>
         <div class="kv"><span>Department</span><strong>{{ department_name }}</strong></div>
-        <div class="kv"><span>Role</span><strong>{{ me.role }}</strong></div>
-        <div class="kv"><span>Account</span><strong>{{ me.username }}</strong></div>
+        <div class="kv"><span>Role</span><strong>{{ user.role }}</strong></div>
+        <div class="kv"><span>Account</span><strong>{{ user.username }}</strong></div>
       </div>
     </div>
 
@@ -172,18 +172,20 @@
     </div>
 
     <div class="card">
-      <div class="card-head"><h2>Recent activity</h2><a class="btn small ghost" href="/audit/">View log</a></div>
+      <div class="card-head"><h2>Recent activity</h2>
+        {% if user.role in ('admin', 'officer') %}<a class="btn small ghost" href="/audit/">View log</a>{% endif %}
+      </div>
       <div class="card-body">
         {% if activity %}
         <div class="activity-list">
-          {% for a in activity %}
+          {% for entry in activity %}
           <div class="activity-item">
-            <span class="avatar sm" aria-hidden="true">{{ me.username[:2]|upper }}</span>
+            <span class="avatar sm" aria-hidden="true">{{ user.username[:2]|upper }}</span>
             <div class="activity-body">
-              <p><strong>{{ a.action|replace('_', ' ')|title }}</strong>{% if a.item_title %} · {{ a.item_title }}{% elif a.item_id %} · item #{{ a.item_id }}{% endif %}</p>
-              <div class="meta">{{ a.ts|ts }}{% if a.detail %} · {{ a.detail }}{% endif %}</div>
+              <p><strong>{{ entry.action|replace('_', ' ')|title }}</strong>{% if entry.item_id in visible_titles %} · {{ visible_titles[entry.item_id] }}{% endif %}</p>
+              <div class="meta">{{ entry.ts|ts }}</div>
             </div>
-            <span class="chip {{ 'ok' if a.result == 'OK' else ('bad' if a.result == 'DENIED' else 'warn') }}">{{ a.result }}</span>
+            <span class="chip {{ 'ok' if entry.result == 'OK' else ('bad' if entry.result == 'DENIED' else 'warn') }}">{{ entry.result }}</span>
           </div>
           {% endfor %}
         </div>

@@ -13,9 +13,8 @@ import time
 
 import pytest
 
-from app import create_app, db
-from app.audit import chain
-from app.security.replay import sign_request
+from app import audit, create_app, db
+from app.security import sign_request
 
 PW = "Demo@12345"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -284,28 +283,28 @@ def secure_log(real_app):
 
 def _fill(n):
     for i in range(n):
-        chain.log_event(1, "VIEW", i, "OK", f"e{i}")
+        audit.log_event(1, "VIEW", i, "OK", f"e{i}")
 
 
 def test_state_file_never_holds_a_past_key(secure_log):
     _fill(4)
-    with open(chain._state_path()) as f:
+    with open(audit._state_path()) as f:
         stored = json.load(f)
     key = hashlib.sha256(os.environ["AUDIT_SEED"].encode()).digest()
     past = []
     for _ in range(stored["index"]):
         past.append(key.hex())
-        key = chain._ratchet(key)
+        key = audit._ratchet(key)
     assert stored["index"] == 4 and stored["key"] == key.hex()
     assert stored["key"] not in past
-    raw = open(chain._state_path()).read()
+    raw = open(audit._state_path()).read()
     assert not any(p in raw for p in past)
 
 
 def test_verify_with_an_explicit_auditor_seed(secure_log):
     _fill(3)
-    assert chain.verify_chain(seed=os.environ["AUDIT_SEED"])["ok"] is True
-    assert chain.verify_chain(seed="not-the-seed")["ok"] is False
+    assert audit.verify_chain(seed=os.environ["AUDIT_SEED"])["ok"] is True
+    assert audit.verify_chain(seed="not-the-seed")["ok"] is False
 
 
 def test_chain_survives_concurrent_writers(secure_log):
@@ -318,19 +317,19 @@ def test_chain_survives_concurrent_writers(secure_log):
     threads = [threading.Thread(target=worker) for _ in range(6)]
     [t.start() for t in threads]
     [t.join() for t in threads]
-    assert chain.verify_chain() == {"ok": True, "first_broken_id": None, "checked": 60}
+    assert audit.verify_chain() == {"ok": True, "first_broken_id": None, "checked": 60}
 
 
 def test_wiping_the_whole_log_is_detected(secure_log):
     _fill(5)                                     # checkpoint written at 5
     db.execute("DELETE FROM audit_log")
-    assert chain.verify_chain()["ok"] is False
+    assert audit.verify_chain()["ok"] is False
 
 
 def test_truncation_before_the_first_checkpoint_is_detected_via_state_file(secure_log):
     _fill(3)                                     # no checkpoint yet (CHECKPOINT_EVERY = 5)
     db.execute("DELETE FROM audit_log WHERE id = 3")
-    result = chain.verify_chain()
+    result = audit.verify_chain()
     assert result["ok"] is False and result["first_broken_id"] == 3
 
 
@@ -341,21 +340,21 @@ def test_new_database_is_not_flagged_by_another_databases_checkpoint(real_app):
     second = real_app(True)
     with second.app_context():
         _fill(3)
-        assert chain.verify_chain() == {"ok": True, "first_broken_id": None, "checked": 3}
+        assert audit.verify_chain() == {"ok": True, "first_broken_id": None, "checked": 3}
 
 
 def test_chain_continues_after_the_state_file_is_lost(secure_log):
     _fill(3)
-    os.remove(chain._state_path())               # rebuilt from the seed
+    os.remove(audit._state_path())               # rebuilt from the seed
     _fill(2)
-    assert chain.verify_chain()["ok"] is True
+    assert audit.verify_chain()["ok"] is True
 
 
 def test_corrupt_checkpoint_line_does_not_crash_verify(secure_log):
     _fill(2)
-    with open(chain._checkpoint_path(), "a") as f:
+    with open(audit._checkpoint_path(), "a") as f:
         f.write("garbage\n")
-    assert chain.verify_chain()["ok"] is True
+    assert audit.verify_chain()["ok"] is True
 
 
 # ------------------------------------------------------------------ the demo scripts themselves

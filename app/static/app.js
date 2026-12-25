@@ -1,3 +1,4 @@
+/* OWNER: Kundi (Database, audit log & UI) */
 /* HierVault — small UI helpers (theme persistence, mobile sidebar). No dependencies. */
 (function () {
   var root = document.documentElement;
@@ -29,18 +30,24 @@
 
   var menu = document.getElementById("menu-btn");
   var backdrop = document.getElementById("sidebar-backdrop");
-  function closeNav() { document.body.classList.remove("nav-open"); }
-  if (menu) {
-    menu.addEventListener("click", function () {
-      document.body.classList.toggle("nav-open");
-      menu.setAttribute("aria-expanded", document.body.classList.contains("nav-open") ? "true" : "false");
-    });
+  if (!menu) return; // The login page only has the theme switch.
+  var sidebar = document.getElementById("sidebar");
+  var mobile = window.matchMedia("(max-width: 900px)");
+  function setNav(open) {
+    document.body.classList.toggle("nav-open", open);
+    menu.setAttribute("aria-expanded", String(open));
+    // A translated drawer is still keyboard-accessible unless marked inert.
+    sidebar.inert = mobile.matches && !open;
+    menu.closest(".content").inert = open;
+    if (open) sidebar.querySelector("a").focus();
+    else if (mobile.matches) menu.focus({preventScroll: true});
   }
-  if (backdrop) backdrop.addEventListener("click", closeNav);
-  document.querySelectorAll(".side-nav a").forEach(function (a) {
-    a.addEventListener("click", closeNav);
-  });
+  sidebar.inert = mobile.matches;
+  menu.addEventListener("click", function () { setNav(true); });
+  sidebar.querySelector(".close-nav").addEventListener("click", function () { setNav(false); });
+  backdrop.addEventListener("click", function () { setNav(false); });
+  mobile.addEventListener("change", function () { setNav(false); });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeNav();
+    if (e.key === "Escape" && document.body.classList.contains("nav-open")) setNav(false);
   });
 })();

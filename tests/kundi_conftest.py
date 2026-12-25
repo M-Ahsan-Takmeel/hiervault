@@ -1,6 +1,6 @@
 # OWNER: Kundi (Database layer)
 # Shared fixtures for Kundi's own tests (test_crypto.py, test_audit.py). Independent of Amina's
-# stand-ins in conftest.py / harness.py - these use the REAL app, REAL db.py, REAL crypto and chain.
+# stand-ins in conftest.py / harness.py - these use the REAL app, REAL db.py, REAL crypto and audit chain.
 import base64
 import os
 

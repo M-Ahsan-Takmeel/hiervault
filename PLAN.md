@@ -3,11 +3,11 @@
 ## Who does what
 | Member | Layer | Files / folders |
 |---|---|---|
-| **Kundi** | **Database layer**: everything that touches stored data | `app/schema.sql`, `app/db.py`, `demo/seed.py`, `app/vault/crypto.py` (encryption), `app/audit/chain.py` (audit log + forward-secure chain) |
-| **Ahsan** | **Backend layer**: the app logic and pages | `app/__init__.py`, `app/access/` (rule engine + admin), `app/vault/routes.py`, `app/audit/routes.py`, `app/templates/`, `app/static/` |
-| **Amina** | **Security + testing layer**: login, replay, attacks | `app/auth/`, `app/security/` (replay, CSRF), `demo/01..07` attack scripts, `tests/test_auth_replay.py`, `docs/` (STRIDE, demo script) |
+| **Kundi** | **Database, audit chain & UI**: stored data, tamper-evident log, pages | `app/schema.sql`, `app/db.py`, `app/audit.py` (audit chain + audit/checkpoint routes), `app/templates/*`, `app/static/*`, `demo/seed.py` |
+| **Ahsan** | **Backend, access control & encryption**: app logic, policy rules, crypto | `app/__init__.py`, `app/config.py` (shared), `app/access.py` (rule engine + admin routes), `app/vault.py` (item routes), `app/crypto.py` (AES-256-GCM encryption + sealing service) |
+| **Amina** | **Authentication, security controls, testing & demos**: login, replay, attacks | `app/auth.py` (login, sessions, passwords, lockout, rate limit, decorators), `app/security.py` (CSRF, replay, validation, event bridge), `demo/01..07`, `tests/`, `docs/` (STRIDE, demo script) |
 
-Original contributions: **Replay protection** (Amina) and **Key-evolving HMAC audit chain** (Kundi).
+Original contributions: **Replay protection** (Amina), **AES-256-GCM envelope encryption with AAD binding and transactional sealing** (Ahsan), and **Key-evolving HMAC audit chain** (Kundi).
 
 ## The only thing you must agree on together (Day 1)
 1. Table columns in `app/schema.sql`
@@ -18,9 +18,9 @@ After that, each person works alone in their own files.
 **Step 1, everyone (Day 1-2):** create repo, one branch each, agree on schema + interfaces.
 
 **Step 2, build (in parallel)**
-- [x] Kundi: create tables + `db.py` helpers; `encrypt_item/decrypt_item`; `log_event` with normal hash chain; seed script -- DONE, see docs/kundi_done.md
-- [x] Ahsan: app factory, `check_access` (all rules), vault + admin routes, templates -- DONE, see docs/ahsan_done.md
-- [x] Amina: register/login, Argon2, sessions, lockout, rate limit, CSRF -- DONE, see docs/amina_done.md
+- [x] Kundi: create tables + `db.py` helpers; seed script; original key-evolving HMAC audit chain (`app/audit.py`) -- DONE, see docs/kundi_done.md
+- [x] Ahsan: app factory, `check_access` (all rules), vault + admin routes, AES-256-GCM envelope encryption (`app/crypto.py`) -- DONE, see docs/ahsan_done.md
+- [x] Amina: register/login, Argon2, sessions, lockout, rate limit, CSRF, replay protection -- DONE, see docs/amina_done.md
 
 **Step 3, vulnerable mode:** each person adds the weak `SECURE_MODE=0` behaviour for their own part (no access checks, plaintext, string-built SQL, no lockout, editable log, no Biba).
 

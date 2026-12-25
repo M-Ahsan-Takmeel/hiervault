@@ -1,4 +1,4 @@
-{# OWNER: Ahsan (Backend layer) #}
+{# OWNER: Kundi (Database, audit log & UI) #}
 {% extends "base.html" %}
 {% block title %}Error {{ code }} · HierVault{% endblock %}
 {% block head %}
@@ -9,7 +9,8 @@
 <div class="card">
   <div class="errorpage">
     <div class="code">{{ code }}</div>
-    <p>{{ message }}</p>
+    <p role="alert">{{ message }}</p>
+    {% if request.path.startswith('/admin/') %}<a class="btn secondary" href="/admin">Back to admin</a>{% endif %}
     <a class="btn" href="/dashboard">Back to the dashboard</a>
   </div>
 </div>

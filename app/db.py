@@ -1,9 +1,11 @@
-# OWNER: Kundi (Database layer)
+# OWNER: Kundi (Database, audit log & UI)
 # PURPOSE: low-level DB access, shared across the whole app. Everyone imports "from app import db"
 # and calls db.whatever(...), so these names must never change without updating docs/interfaces.md.
+# The table definitions are in app/schema.sql.
 import os
 import sqlite3
 import threading
+import time
 
 from flask import current_app, g
 
@@ -25,7 +27,6 @@ def get_db():
         return g.db
     # No app context (a standalone script): keep one connection per thread.
     if not hasattr(_LOCAL, "conn"):
-        import os
         path = os.getenv("DATABASE", "hiervault.db")
         _LOCAL.conn = sqlite3.connect(path, detect_types=sqlite3.PARSE_DECLTYPES)
         _LOCAL.conn.row_factory = sqlite3.Row
@@ -58,11 +59,12 @@ def init_db(schema_path=None):
 
 # ---------------------------------------------------------------- generic helpers
 def execute(sql, params=()):
-    """Runs INSERT/UPDATE/DELETE (or any string someone builds, for the SQLi demo). Returns lastrowid."""
+    """Run INSERT/UPDATE/DELETE (or any string someone builds, for the SQLi demo). Returns lastrowid."""
     conn = get_db()
-    cur = conn.execute(sql, params)
-    conn.commit()
-    return cur.lastrowid
+    # Commit on success and roll back on exceptions. In particular a duplicate
+    # nonce must release the write lock before the rejection is audited.
+    with conn:
+        return conn.execute(sql, params).lastrowid
 
 
 def query_one(sql, params=()):
@@ -96,7 +98,6 @@ def list_users():
 
 
 def create_user(username, password_hash, department_id, clearance, integrity, role="user"):
-    import time
     return execute(
         "INSERT INTO users(username, password_hash, department_id, clearance, integrity, role,"
         " failed_attempts, locked_until, created_at) VALUES (?,?,?,?,?,?,0,0,?)",
@@ -130,7 +131,7 @@ def _item_meta(row):
     if row is None:
         return None
     row = dict(row)
-    return {k: row[k] for k in _ITEM_META_FIELDS}
+    return {key: row[key] for key in _ITEM_META_FIELDS}
 
 
 def get_item(item_id):
@@ -139,7 +140,7 @@ def get_item(item_id):
 
 
 def get_item_row(item_id):
-    """Full row including ciphertext columns. For app.vault.service only - nobody else should need it."""
+    """Full row including ciphertext columns. For app.crypto only - nobody else should need it."""
     return _row_to_dict(query_one("SELECT * FROM items WHERE id = ?", (item_id,)))
 
 
@@ -163,22 +164,24 @@ def search_items_vulnerable(term):
 def consume_view(item_id):
     """Atomically uses up one view if a cap applies. Returns True if the view is allowed to proceed."""
     conn = get_db()
-    cur = conn.execute(
-        "UPDATE items SET views = views + 1 WHERE id = ? AND revoked = 0"
-        " AND (view_cap IS NULL OR views < view_cap)",
-        (item_id,),
-    )
-    conn.commit()
-    return cur.rowcount == 1
+    # The policy check was a snapshot. Two requests can both see one view
+    # left, but SQLite serializes these writes and only one can claim it.
+    with conn:
+        cur = conn.execute(
+            "UPDATE items SET views = views + 1 WHERE id = ? AND revoked = 0"
+            " AND (expires_at IS NULL OR expires_at >= ?) AND (view_cap IS NULL OR views < view_cap)",
+            (item_id, time.time()),
+        )
+        return cur.rowcount == 1
 
 
 def revoke_item(item_id):
     execute("UPDATE items SET revoked = 1 WHERE id = ?", (item_id,))
 
 
-def declassify_item(item_id, new_classification):
+def set_item_classification(item_id, new_classification):
     """Column-only change. Do NOT call this directly for encrypted items: use
-    app.vault.service.declassify_item, which also re-seals the ciphertext (classification is in the AAD)."""
+    app.crypto.declassify_item, which also re-seals the ciphertext (classification is in the AAD)."""
     execute("UPDATE items SET classification = ? WHERE id = ?", (new_classification, item_id))
 
 
