@@ -167,7 +167,7 @@ Use these eight beats in order. Each beat lists the claim and evidence to show.
   and prints matching audit rows.
 - Mention **original contributions**: AES-256-GCM envelope encryption + AAD + transactional sealing
   (Ahsan), HMAC/nonce replay protection (Amina), key-evolving HMAC audit chain + checkpoints (Kundi).
-- Evidence of testing: 283 tests passing (`pytest -q`) including real-route integration, hardening,
+- Evidence of testing: 284 tests passing (`pytest -q`) including real-route integration, hardening,
   UI and policy tests.
 
 ### Beat 8 — Honest limitations and member contributions
@@ -212,7 +212,7 @@ Use these eight beats in order. Each beat lists the claim and evidence to show.
 | Member | Responsibility | Files / deliverables | Can defend in Q&A |
 |---|---|---|---|
 | **Ahsan** | Backend request flow, access-control policy, encryption | `app/__init__.py`, `app/config.py` (shared), `app/access.py`, `app/vault.py`, `app/crypto.py` | Rule ordering (Bell-LaPadula + Biba + compartments/grants), admin caps, Public creation block and secure-mode edit/revoke denial, shared delivery path, AES-256-GCM envelope encryption, AAD binding, transactional sealing, `ItemChanged`/409, security headers, startup validation. |
-| **Amina** | Authentication, security controls, testing and demos | `app/auth.py`, `app/security.py`, `demo/01..07`, `demo/_common.py`, `tests/`, `docs/stride.md`, `docs/demo_script.md` | Argon2id vs MD5 demo, opaque sessions/cookies, lockout concurrency, rate limiting, CSRF, HMAC replay protection, input validation, audit event bridge, 283-test suite and attack demos. |
+| **Amina** | Authentication, security controls, testing and demos | `app/auth.py`, `app/security.py`, `demo/01..07`, `demo/_common.py`, `tests/`, `docs/stride.md`, `docs/demo_script.md` | Argon2id vs MD5 demo, opaque sessions/cookies, lockout concurrency, rate limiting, CSRF, HMAC replay protection, input validation, audit event bridge, 284-test suite and attack demos. |
 | **Kundi** | Database, audit chain, UI | `app/db.py`, `app/audit.py`, `app/schema.sql`, `app/templates/*`, `app/static/*`, `demo/seed.py` | SQLite schema/helpers, atomic `consume_view`, key-evolving HMAC audit chain, ratchet state overwrite, checkpoints/truncation, `/audit` routes, responsive accessible dark-first UI, theme persistence and mobile drawer. |
 
 Note: `app/config.py` holds shared constants; primary owner Ahsan for documentation purposes.
@@ -305,7 +305,7 @@ Follow this eight-beat narrative flow:
    01 IDOR, 02 plaintext DB, 03 SQLi login, 04 brute force, 05 audit tamper, 06 Biba write-up,
    07 replay. Mention the three original contributions: AES-256-GCM envelope encryption with AAD and
    transactional sealing (Ahsan), replay protection (Amina), key-evolving HMAC audit chain with
-   checkpoints (Kundi). Mention pytest suite: 283 passed.
+   checkpoints (Kundi). Mention pytest suite: 284 passed.
 8. Honest limitations and member contributions: state all limitations exactly (prototype; secrets in
    env not HSM/KMS; AUDIT_SEED in .env for classroom means forward security requires offline auditor
    seed removed from server; state/checkpoint files beside DB unless paths overridden; single-process
@@ -346,7 +346,7 @@ academic, precise, and honest about trade-offs.
 - **Audit:** checkpoint every 5 sealed entries; `/audit/` and `/audit/verify` restricted to
   `admin`/`officer`; `/audit/checkpoint` returns newest checkpoint text attachment; recent view limit
   200.
-- **Tests/demos:** `pytest -q` → 283 passed (1 expected warning for blank `SECURE_MODE` in a legacy
+- **Tests/demos:** `pytest -q` → 284 passed (1 expected warning for blank `SECURE_MODE` in a legacy
   compatibility test); `python demo/01_idor.py` … `07_replay.py` run both modes on fresh temp DBs and
   print audit rows. Demo password for all seeded accounts: `Demo@12345` (shown on login page only in
   vulnerable mode).

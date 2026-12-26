@@ -20,7 +20,7 @@ Owner of the **database, audit chain, and UI**.
   own Argon2id salt even with the shared classroom password.
 
 ## Full suite
-**283 tests passing** (`pytest tests/ -q`; see `VIVA.md` for the final guide).
+**284 tests passing** (`pytest tests/ -q`; see `VIVA.md` for the final guide).
 
 ## Hand-off note
 Encryption moved to Ahsan in the final ownership split; it lives in `app/crypto.py` and uses
@@ -31,7 +31,7 @@ Encryption moved to Ahsan in the final ownership split; it lives in `app/crypto.
 pip install -r requirements.txt
 cp .env.example .env     # set MASTER_KEY, SECRET_KEY and AUDIT_SEED (secure mode fails fast if missing)
 python demo/seed.py      # creates hiervault.db with real users/items
-pytest tests/ -q         # 283 passed
+pytest tests/ -q         # 284 passed
 python demo/02_plaintext_db.py
 python demo/05_audit_tamper.py
 ```

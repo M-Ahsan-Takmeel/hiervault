@@ -242,8 +242,11 @@ def read_checkpoint(path: str = None):
 
 # ---------------------------------------------------------------- audit routes
 def recent_audit_entries():
+    # Legacy CREATE/OK rows may contain the item title in detail. Titles are not shown on the audit
+    # page (the row's item_id is still shown), while the stored value and HMAC chain stay untouched.
     return db.query_all(
-        "SELECT a.id, a.ts, a.user_id, u.username, a.action, a.item_id, a.result, a.detail "
+        "SELECT a.id, a.ts, a.user_id, u.username, a.action, a.item_id, a.result, "
+        "CASE WHEN a.action = 'CREATE' AND a.result = 'OK' THEN '' ELSE a.detail END AS detail "
         "FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.id DESC LIMIT ?", (RECENT,))
 
 

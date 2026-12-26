@@ -2,7 +2,7 @@
 
 ## Run the final merged code
     python run.py                          # after filling .env and optionally `python demo/seed.py`
-    pytest -q                              # full suite: 283 tests
+    pytest -q                              # full suite: 284 tests
     python demo/01_idor.py                 # ... through demo/07_replay.py in both modes
 The early `dev_stubs/` scaffolding was removed once the real modules were merged.
 

@@ -17,11 +17,16 @@ prints the matching rows of the audit log, which is the "blocked and logged" evi
 | 07 | `07_replay.py` | Capture one signed API request and resend it | Tampering / Spoofing (original contribution) |
 
 ## For the live demo / screenshots
-1. Run `python demo/seed.py` once to create `hiervault.db` and print the shared password.
-2. Start the app with `SECURE_MODE=0` and run through the dashboard, an item view, and the admin
-   console, pointing out what is NOT being checked.
-3. Restart with `SECURE_MODE=1` (edit `.env`) and repeat the same clicks, showing the same actions
-   now denied, plus the `/audit/verify` page reporting the log as intact.
+1. Use a separate database per mode — never switch `SECURE_MODE` on an existing database file.
+   Seed the vulnerable database first:
+   ```bash
+   SECURE_MODE=0 DATABASE=hiervault_vuln.db python demo/seed.py
+   ```
+2. Start the vulnerable app with `SECURE_MODE=0 DATABASE=hiervault_vuln.db python run.py` and run
+   through the dashboard, an item view, and the admin console, pointing out what is NOT being checked.
+3. Stop it, seed a separate secure database with `SECURE_MODE=1 DATABASE=hiervault_secure.db python
+   demo/seed.py`, then start it with `SECURE_MODE=1 DATABASE=hiervault_secure.db python run.py`.
+   Repeat the same clicks, showing the actions now denied and `/audit/verify` reporting the log as intact.
 4. Run all 7 demo scripts back to back, screenshotting the "before" (SECURE_MODE=0) and "after"
    (SECURE_MODE=1) console output for each.
 5. Finish on `02_plaintext_db.py`, `05_audit_tamper.py` and `07_replay.py` specifically, since
@@ -30,6 +35,6 @@ prints the matching rows of the audit log, which is the "blocked and logged" evi
    items.
 
 ## Test suite
-`pytest` (283 tests) runs all automated tests (configuration/hardening, passwords, sessions, lockout, rate
+`pytest` (284 tests) runs all automated tests (configuration/hardening, passwords, sessions, lockout, rate
 limiting, CSRF, replay protection, SQL injection, encryption, the audit chain, the UI, and every access
 policy rule).

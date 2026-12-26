@@ -55,7 +55,7 @@ demo/
   seed.py         demo departments, 6 users, 5 items (classroom password Demo@12345)
   _common.py      real Flask app + fresh temp DB + optional real HTTP server for demos
   01_idor.py … 07_replay.py   seven before/after attack scripts
-tests/            283 passing tests: policy, crypto, audit, auth/replay, injection/CSRF,
+tests/            284 passing tests: policy, crypto, audit, auth/replay, injection/CSRF,
                   hardening, integration, UI
 run.py            starts the app (debug only when FLASK_DEBUG=1 AND SECURE_MODE=0)
 ```
@@ -278,7 +278,7 @@ higher-clearance target, no granting above own clearance; `/admin/departments` c
 | `app/auth.py` | `hash_password`, `verify_password`, `needs_rehash`, `dummy_verify`; `create_session`, `load_session`, `destroy_session`, `purge_expired`, `set_session_cookie`, `clear_session_cookie`; `current_user`, `current_session`, `login_required`, `role_required`; `SlidingWindowLimiter`, `rate_limiter`, `rate_limit`; `safe_next_url`, `issue_session_response`, `record_failed_login`, `login_secure`, `login_vulnerable`, `login`, `logout`; `csrf_guard` hook; `template_helpers` (`csrf_token`). |
 | `app/security.py` | `configured_mode`, `secure_mode`; `body_fields`, `whole_number`, `now`, `client_ip`, `wants_json`; `log_security_event`; `csrf_token`, `check_csrf`, `reject_csrf`, `csrf_protect`; `sign_request`, `path_with_query`, `reject_replay`, `require_signed`. |
 | `demo/_common.py`, `demo/01..07` | Real app + fresh temp DB, optional real HTTP server, audit-row printing; seven before/after attack scripts. |
-| `tests/` | 283 tests (policy, crypto, audit, auth/replay, injection/CSRF, hardening, integration, UI). |
+| `tests/` | 284 tests (policy, crypto, audit, auth/replay, injection/CSRF, hardening, integration, UI). |
 | `docs/stride.md`, `docs/demo_script.md` | Threat model and demo runbook. |
 
 ### 3.2 Security techniques and why they matter
@@ -332,7 +332,7 @@ higher-clearance target, no granting above own clearance; `/admin/departments` c
 - **Testing and attack demos** — `demo/_common.py` seeds a fresh temp SQLite DB and runs the real app
   (03/04/07 also start a real loopback HTTP server via `werkzeug.serving.make_server`). Each script
   runs the attack in `SECURE_MODE=0` then `SECURE_MODE=1` and prints the matching audit rows.
-  `tests/` covers every rule and hardening fix; the full suite is **283 passed, 1 warning** (the
+  `tests/` covers every rule and hardening fix; the full suite is **284 passed, 1 warning** (the
   intentional explicit-blank `SECURE_MODE` compatibility warning).
 
 ### 3.3 End-to-end flows (Amina presents)
@@ -401,7 +401,7 @@ check at the decorated route (defence in depth).
 > `REPLAY_REJECTED`.
 >
 > I also built the seven attack demos and the test suite: every demo runs the attack in vulnerable
-> mode, then on the real app in secure mode, prints the audit rows proving detection, and all 283
+> mode, then on the real app in secure mode, prints the audit rows proving detection, and all 284
 > tests pass."
 
 ### 3.5 Amina-specific likely questions
@@ -657,7 +657,7 @@ using keyboard (`Tab`/`Enter`/`Escape`) and backdrop click.
    - `python demo/05_audit_tamper.py` — edited audit row undetected vs `verify_chain` failure.
    - `python demo/06_biba_write_up.py` — low-integrity write-up allowed vs blocked/logged.
    - `python demo/07_replay.py` — captured signed request replayed vs rejected/audited.
-5. **Close with `/audit/verify` and `/audit/checkpoint`** as admin/officer, plus the 283-test result
+5. **Close with `/audit/verify` and `/audit/checkpoint`** as admin/officer, plus the 284-test result
    (`pytest -q`) and the honest-limitations table.
 
 ---
@@ -726,7 +726,7 @@ using keyboard (`Tab`/`Enter`/`Escape`) and backdrop click.
 **Quick commands**
 
 ```bash
-# full suite (283 passed, 1 expected blank-SECURE_MODE warning)
+# full suite (284 passed, 1 expected blank-SECURE_MODE warning)
 .venv/bin/python -m pytest -q
 
 # any attack demo, both modes, on a fresh temp DB

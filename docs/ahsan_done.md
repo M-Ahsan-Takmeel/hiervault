@@ -24,7 +24,7 @@ Owner of the **backend routes, authorization policy, and encryption** layer.
 UI templates and static assets are owned by Kundi; the audit chain and database helpers are Kundi's.
 
 ## Full suite
-**283 tests passing** across all three layers (`pytest tests/ -q`; see `VIVA.md` for the final guide).
+**284 tests passing** across all three layers (`pytest tests/ -q`; see `VIVA.md` for the final guide).
 
 ## Demos unblocked by this layer
 `demo/01_idor.py` and `demo/06_biba_write_up.py` run end to end against the real routes. All 7

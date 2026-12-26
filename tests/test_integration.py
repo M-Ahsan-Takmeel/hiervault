@@ -205,6 +205,12 @@ def test_audit_log_does_not_leak_secret_item_titles(seeded):
     assert r.status_code == 200
     created = [a for a in audit_actions(app, "CREATE") if a["result"] == "OK"]
     assert created and all(title not in a["detail"] for a in created)
+    # Simulate a legacy CREATE row written before titles were removed from audit detail.
+    legacy_detail = "legacy title: " + title
+    with app.app_context():
+        secret_id = db.get_user_by_username("secret_user")["id"]
+        audit.log_event(secret_id, "CREATE", r.get_json()["id"], "OK", legacy_detail)
+        assert db.query_one("SELECT id FROM audit_log WHERE detail = ?", (legacy_detail,))
     admin, _ = login(app, "admin")
     page = admin.get("/audit/")
     assert page.status_code == 200 and title.encode() not in page.data

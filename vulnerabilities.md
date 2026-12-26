@@ -75,7 +75,7 @@ All modules call `secure_mode()` before deciding whether to enforce a control, w
 
 ## VULN-01 — IDOR / access-policy bypass
 
-**Demo:** `demo/01_idor.py`  
+**Demo:** `demo/01_idor.py`
 **Files:** `app/access.py` (`check_access`), `app/vault.py` (`serve_authorized_item`, `edit_item`, `revoke_item`, `download_item`)
 
 ### How it is made
@@ -87,7 +87,7 @@ if not secure_mode() and not ignore_mode:
     return _allow()
 ```
 
-So in vulnerable mode every authenticated user is allowed to perform every action on every item. The dashboard calls `check_access(..., ignore_mode=True)` to keep the **list** filtered, which makes this a UI-only restriction: hidden items can still be fetched by URL.
+So in vulnerable mode `check_access()` allows every authenticated user to act on every existing item. Route decorators such as `@role_required("officer")` for declassify and `@role_required("admin")` for the admin console remain active, and Public accounts still cannot create items. The dashboard calls `check_access(..., ignore_mode=True)` to keep the **list** filtered, which makes this a UI-only restriction: hidden items can still be fetched by URL.
 
 ### How it works
 
@@ -134,7 +134,7 @@ Denials are logged as the relevant `*_DENIED` / `DENIED` audit event, and the HT
 
 ## VULN-02 — Plaintext storage / no encryption at rest
 
-**Demo:** `demo/02_plaintext_db.py`  
+**Demo:** `demo/02_plaintext_db.py`
 **File:** `app/crypto.py` (`encrypt_item`, `decrypt_item`)
 
 ### How it is made
@@ -181,7 +181,7 @@ The "Master API key" row shows plaintext bytes (for example `b'sk-live-...'`).
 
 ## VULN-03 — Biba write-up
 
-**Demo:** `demo/06_biba_write_up.py`  
+**Demo:** `demo/06_biba_write_up.py`
 **Files:** `app/access.py` (`check_access` edit branch), `app/vault.py` (`edit_item`)
 
 ### How it is made
@@ -227,7 +227,7 @@ Biba integrity rule: `user.integrity >= item.integrity` is required for edits, a
 
 ## VULN-04 — Weak admin validation and self-escalation
 
-**Manual:** no dedicated demo script  
+**Manual:** no dedicated demo script
 **File:** `app/access.py` (`admin_create_user`, `admin_change_clearance`, `admin_change_department`)
 
 ### How it is made
@@ -292,7 +292,7 @@ curl -sS -b /tmp/opencode/hvadmin.cookies \
 
 ## VULN-05 — SQL injection in search
 
-**Manual:** no dedicated demo script (the search counterpart to VULN-06)  
+**Manual:** no dedicated demo script (the search counterpart to VULN-06)
 **Files:** `app/vault.py` (`run_search_by_mode`), `app/db.py` (`search_items_vulnerable`) — route layer owned by Ahsan, query helper by Kundi
 
 ### How it is made
@@ -331,7 +331,7 @@ The response lists items the user would not normally see (such as Secret items) 
 
 ## VULN-06 — Login SQL injection, verbose SQL errors, and MD5 passwords
 
-**Demo:** `demo/03_sqli.py`  
+**Demo:** `demo/03_sqli.py`
 **File:** `app/auth.py` (`login_vulnerable`, `hash_password`, `_md5_hex`)
 
 ### How it is made
@@ -377,7 +377,7 @@ Both log in successfully. Send a malformed quote such as `'` with no comment to 
 
 ## VULN-07 — Brute force: no lockout and no rate limit
 
-**Demo:** `demo/04_bruteforce.py`  
+**Demo:** `demo/04_bruteforce.py`
 **File:** `app/auth.py` (`login_vulnerable`, `rate_limit`, `SlidingWindowLimiter`)
 
 ### How it is made
@@ -416,7 +416,7 @@ done
 
 ## VULN-08 — Replay attack / API signature enforcement disabled
 
-**Demo:** `demo/07_replay.py`  
+**Demo:** `demo/07_replay.py`
 **File:** `app/security.py` (`require_signed`, `sign_request`)
 
 ### How it is made
@@ -463,7 +463,7 @@ Signature verification uses constant-time comparison before touching the nonce t
 
 ## VULN-09 — CSRF protection disabled and weak session-cookie flags
 
-**Manual:** no dedicated demo script  
+**Manual:** no dedicated demo script
 **Files:** `app/security.py` (`csrf_protect`), `app/auth.py` (`csrf_guard`, `set_session_cookie`)
 
 ### How it is made
@@ -482,7 +482,7 @@ secure=secure and (...)
 
 ### How it works
 
-A logged-in user's browser will attach the session cookie to a POST from another site. In vulnerable mode the app does not require a CSRF token or reject cross-site form posts, so an attacker page can submit actions such as revoke, edit, or admin changes using the victim's session. Because the cookie is not `HttpOnly` and has no `SameSite` attribute, JavaScript can read it and cross-site requests can carry it.
+A logged-in user's browser normally attaches the session cookie to requests, and the vulnerable app sets neither `HttpOnly` nor `SameSite` nor checks CSRF tokens. In vulnerable mode the app does not require a CSRF token or reject cross-site form posts, so any browser/client that sends the cookie on a cross-site request can perform actions such as revoke, edit, or admin changes using the victim's session. JavaScript can also read the cookie because it is not `HttpOnly`. Modern browsers may default an unspecified `SameSite` to `Lax`, but the app should not rely on that; the token check and `SameSite`/`HttpOnly` flags are the real defence.
 
 ### How to use it against the app
 
@@ -499,7 +499,7 @@ In secure mode the same request returns 403 `CSRF token missing or invalid.` and
 
 ### Secure-mode defence
 
-- Per-session CSRF token required for unsafe HTML form requests (form field or `X-CSRF-Token`), checked with constant-time comparison; JSON/login/API paths have their own protections.
+- Per-session CSRF token required for unsafe HTML form requests (form field or `X-CSRF-Token`), checked with constant-time comparison. The login route uses `Origin`/`Sec-Fetch-Site` checks instead of a token; `/api/` routes use HMAC signatures (and are GET-only).
 - `session` cookie is `HttpOnly` and `SameSite=Lax`; set `COOKIE_SECURE=1` when serving HTTPS.
 - Secure mode rejects cross-site browser login POSTs via `Origin`/`Sec-Fetch-Site`.
 
@@ -509,7 +509,7 @@ In secure mode the same request returns 403 `CSRF token missing or invalid.` and
 
 ## VULN-10 — Audit log tampering / no HMAC chain
 
-**Demo:** `demo/05_audit_tamper.py`  
+**Demo:** `demo/05_audit_tamper.py`
 **File:** `app/audit.py` (`log_event`, `verify_chain`), `app/templates/audit_verify.html` (UI status)
 
 ### How it is made
@@ -556,7 +556,7 @@ conn.commit()
 PY
 ```
 
-Then open `/audit/verify` as admin/officer: it still reports the chain as OK in vulnerable mode.
+Then open `/audit/verify` as admin/officer. The page shows chain status "Disabled" and the warning "Verification unavailable. Demo entries have no authentication tags." Its JSON response (`Accept: application/json`) still comes from `verify_chain()` and returns `{"ok": true, ...}`, because in vulnerable mode the function reports success when there is no chain to verify.
 
 ### Secure-mode defence
 
